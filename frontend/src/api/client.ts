@@ -19,7 +19,11 @@ import type {
   Project,
   ProjectStatus,
   ProvenanceType,
+  QualificationResultDetail,
+  QualificationResultSummary,
+  QualificationStatus,
   ResearchRun,
+  ReviewStatus,
   SourceRecord,
   SourceStatus,
   User,
@@ -310,5 +314,39 @@ export const api = {
       const qs = search.toString();
       return request<PageResponse<OutcomeResultRecord>>(`/api/outcome-results${qs ? `?${qs}` : ''}`);
     },
+  },
+
+  results: {
+    list: (params: {
+      outcomeModuleId?: string;
+      qualificationStatus?: QualificationStatus;
+      reviewStatus?: ReviewStatus;
+      search?: string;
+      sortBy?: string;
+      page?: number;
+      size?: number;
+    } = {}) => {
+      const search = new URLSearchParams();
+      if (params.outcomeModuleId) search.set('outcomeModuleId', params.outcomeModuleId);
+      if (params.qualificationStatus) search.set('qualificationStatus', params.qualificationStatus);
+      if (params.reviewStatus) search.set('reviewStatus', params.reviewStatus);
+      if (params.search) search.set('search', params.search);
+      if (params.sortBy) search.set('sortBy', params.sortBy);
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<QualificationResultSummary>>(`/api/results${qs ? `?${qs}` : ''}`);
+    },
+    get: (resultId: string) => request<QualificationResultDetail>(`/api/results/${resultId}`),
+    qualify: (data: { entityId: string; outcomeModuleId: string; strictHardFilters?: boolean }) =>
+      request<QualificationResultDetail>('/api/results/qualify', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    review: (resultId: string, data: { reviewStatus: ReviewStatus; notes?: string }) =>
+      request<QualificationResultDetail>(`/api/results/${resultId}/review`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 };

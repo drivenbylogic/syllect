@@ -224,6 +224,10 @@ public class WorkflowEngine {
             byKey.put(t.getNodeKey(), t);
         }
 
+        if (cancellingWorkflows.contains(workflowRunId)) {
+            workflow.setStatus(WorkflowRunStatus.CANCELLED);
+        }
+
         if (workflow.getStatus() != WorkflowRunStatus.CANCELLED) {
             for (TaskRunEntity task : allTasks) {
                 if (task.getStatus() != TaskStatus.PENDING) {
@@ -285,7 +289,11 @@ public class WorkflowEngine {
             if (workflow.getCompletedAt() == null) {
                 workflow.setCompletedAt(Instant.now());
             }
-            if (workflow.getStatus() != WorkflowRunStatus.CANCELLED) {
+            if (cancellingWorkflows.contains(workflowRunId)) {
+            workflow.setStatus(WorkflowRunStatus.CANCELLED);
+        }
+
+        if (workflow.getStatus() != WorkflowRunStatus.CANCELLED) {
                 if (failed == 0 && cancelled == 0) {
                     workflow.setStatus(WorkflowRunStatus.COMPLETED);
                 } else if (completed > 0) {

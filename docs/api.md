@@ -87,3 +87,11 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `POST /api/outcome-modules/{moduleId}/run` — Validates module inputs and starts a core-capability workflow run.
 - `POST /api/outcome-modules/{moduleId}/evaluate/{entityId}` — Evaluates an entity's claims/evidence against the module and persists an `OutcomeResultResponse` separating observations, inferences, and recommendations.
 - `GET /api/outcome-results?page=0&size=20` — Paginated list of owned outcome evaluation results.
+
+## Qualification & Results Workspace (Phase 8)
+- `POST /api/results/qualify` — Scores and qualifies an owned entity (`entityId`, `outcomeModuleId`, `customWeights?`, `strictHardFilters?`).
+- `GET /api/results?outcomeModuleId=&qualificationStatus=&reviewStatus=&search=&minScore=&sortBy=score&page=0&size=20` — Filtered, sorted, paginated qualification results.
+- `GET /api/results/{resultId}` — Returns `QualificationResultDetailResponse` with `scoreBreakdown`, `observations`, `inferences`, `recommendations`, `uncertaintyNotes`, `evidenceIds`, and `auditTrail`.
+- `POST /api/results/{resultId}/review` — Updates `reviewStatus` (`PENDING`, `ACCEPTED`, `REJECTED`, `CONTACTED`) and `notes`, appending an audit record.
+- `GET /api/results/run-summary/{workflowRunId}` — Aggregates workflow status, sources, entities, qualified/excluded counts, uncertainty, and AI cost.
+- `GET /api/results/export.csv` & `GET /api/results/export.json` — Downloads filtered results in CSV (formula-injection sanitized) or structured JSON.

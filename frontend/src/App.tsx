@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import {
+  Award,
   Building2,
   Cpu,
   FileText,
@@ -28,6 +29,8 @@ import { OutcomeModulesPage } from './pages/OutcomeModulesPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { ResultDetailPage } from './pages/ResultDetailPage';
+import { ResultsPage } from './pages/ResultsPage';
 import { RunsPage } from './pages/RunsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SourcesPage } from './pages/SourcesPage';
@@ -43,6 +46,7 @@ const navItems = [
   { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/entities', label: 'Entities', icon: Building2 },
   { to: '/outcomes', label: 'Outcomes', icon: Layers },
+  { to: '/results', label: 'Results', icon: Award },
   { to: '/ai', label: 'AI Studio', icon: Sparkles },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -169,6 +173,8 @@ function AppShell() {
             <Route path="/entities" element={<EntitiesPage />} />
             <Route path="/entities/:entityId" element={<EntityDetailPage />} />
             <Route path="/outcomes" element={<OutcomeModulesPage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/results/:resultId" element={<ResultDetailPage />} />
             <Route path="/ai" element={<AiWorkspacePage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />

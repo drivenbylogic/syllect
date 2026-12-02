@@ -348,3 +348,58 @@ export interface OutcomeResultRecord {
   structuredOutput: Record<string, unknown>;
   createdAt: string;
 }
+
+export type QualificationStatus = 'QUALIFIED' | 'EXCLUDED' | 'NEEDS_REVIEW' | 'INSUFFICIENT_DATA';
+export type ReviewStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CONTACTED';
+
+export interface ScoreFactor {
+  criterion: string;
+  weight: number;
+  earnedScore: number;
+  maxScore: number;
+  missingData: boolean;
+  evidenceIds: string[];
+  rationale: string;
+}
+
+export interface QualificationResultSummary {
+  id: string;
+  entityId: string;
+  entityName: string;
+  primaryDomain: string | null;
+  outcomeModuleId: string;
+  scoreVersion: string;
+  totalScore: number;
+  qualificationStatus: QualificationStatus;
+  reviewStatus: ReviewStatus;
+  reviewNotes: string | null;
+  reviewedAt: string | null;
+  updatedAt: string;
+}
+
+export interface QualificationResultDetail extends QualificationResultSummary {
+  researchRunId: string | null;
+  workflowRunId: string | null;
+  exclusionReasons: string[];
+  scoreBreakdown: ScoreFactor[];
+  observations: {
+    claimId: string;
+    predicate: string;
+    value: string;
+    verificationStatus: string;
+    confidence: number;
+    evidenceIds: string[];
+  }[];
+  inferences: string[];
+  recommendations: string[];
+  uncertaintyNotes: string[];
+  evidenceIds: string[];
+  auditTrail: {
+    id: string;
+    previousReviewStatus: ReviewStatus;
+    newReviewStatus: ReviewStatus;
+    notes: string | null;
+    createdAt: string;
+  }[];
+  createdAt: string;
+}
