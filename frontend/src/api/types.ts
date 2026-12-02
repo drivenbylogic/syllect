@@ -138,3 +138,28 @@ export interface WorkflowLog {
   message: string;
   createdAt: string;
 }
+
+export type SourceStatus = 'DISCOVERED' | 'ACQUIRED' | 'BLOCKED' | 'FAILED' | 'SKIPPED';
+export type SourceType = 'SEARCH_RESULT' | 'WEB_PAGE';
+export type AcquisitionMethod = 'NONE' | 'HTTP' | 'BROWSER';
+
+export interface SourceRecord {
+  id: string;
+  workflowRunId: string | null;
+  researchRunId: string | null;
+  url: string;
+  canonicalUrl: string | null;
+  domain: string;
+  sourceType: SourceType;
+  acquisitionMethod: AcquisitionMethod;
+  status: SourceStatus;
+  httpStatus: number | null;
+  contentType: string | null;
+  contentHash: string | null;
+  title: string | null;
+  textExcerpt: string | null;
+  failureReason: string | null;
+  discoveredAt: string;
+  retrievedAt: string | null;
+  createdAt: string;
+}

@@ -4,6 +4,7 @@ import {
   Cpu,
   FolderKanban,
   GitBranch,
+  Globe,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -19,6 +20,7 @@ import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { RunsPage } from './pages/RunsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SourcesPage } from './pages/SourcesPage';
 import { WorkflowDetailPage } from './pages/WorkflowDetailPage';
 import { WorkflowsPage } from './pages/WorkflowsPage';
 
@@ -27,6 +29,7 @@ const navItems = [
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/runs', label: 'Runs', icon: PlayCircle },
   { to: '/workflows', label: 'Workflows', icon: GitBranch },
+  { to: '/sources', label: 'Sources', icon: Globe },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -146,6 +149,7 @@ function AppShell() {
             <Route path="/runs" element={<RunsPage />} />
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/:workflowRunId" element={<WorkflowDetailPage />} />
+            <Route path="/sources" element={<SourcesPage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,6 +6,8 @@ import type {
   Project,
   ProjectStatus,
   ResearchRun,
+  SourceRecord,
+  SourceStatus,
   User,
   WorkflowLog,
   WorkflowNodeInput,
@@ -185,5 +187,17 @@ export const api = {
       request<WorkflowRunDetail>(`/api/workflows/${workflowRunId}/cancel`, {
         method: 'POST',
       }),
+    sources: (workflowRunId: string) => request<SourceRecord[]>(`/api/workflows/${workflowRunId}/sources`),
+  },
+
+  sources: {
+    list: (params: { status?: SourceStatus; page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.status) search.set('status', params.status);
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<SourceRecord>>(`/api/sources${qs ? `?${qs}` : ''}`);
+    },
   },
 };

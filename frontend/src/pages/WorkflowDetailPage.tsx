@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, RefreshCw, StopCircle } from 'lucide-react';
 import { api, ApiError } from '../api/client';
-import type { TaskStatus, WorkflowLog, WorkflowRunDetail } from '../api/types';
+import type { SourceRecord, TaskStatus, WorkflowLog, WorkflowRunDetail } from '../api/types';
+import { SourceStatusBadge } from './SourcesPage';
 import { WorkflowStatusBadge } from './WorkflowsPage';
 
 function TaskStatusBadge({ status }: { status: TaskStatus }) {
@@ -27,6 +28,7 @@ export function WorkflowDetailPage() {
   const { workflowRunId } = useParams<{ workflowRunId: string }>();
   const [workflow, setWorkflow] = useState<WorkflowRunDetail | null>(null);
   const [logs, setLogs] = useState<WorkflowLog[]>([]);
+  const [sources, setSources] = useState<SourceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -34,12 +36,14 @@ export function WorkflowDetailPage() {
   const loadData = useCallback(async () => {
     if (!workflowRunId) return;
     try {
-      const [wfRes, logsRes] = await Promise.all([
+      const [wfRes, logsRes, sourcesRes] = await Promise.all([
         api.workflows.get(workflowRunId),
         api.workflows.logs(workflowRunId),
+        api.workflows.sources(workflowRunId),
       ]);
       setWorkflow(wfRes);
       setLogs(logsRes);
+      setSources(sourcesRes);
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'Unable to load workflow');
@@ -186,6 +190,30 @@ export function WorkflowDetailPage() {
           ))}
         </div>
       </section>
+
+      {sources.length > 0 && (
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <h2 className="text-base font-semibold text-slate-900">
+            Discovered & Acquired Sources ({sources.length})
+          </h2>
+          <ul className="mt-3 divide-y divide-slate-100">
+            {sources.map((src) => (
+              <li key={src.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-900">
+                    {src.title || src.url}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {src.url} · {src.acquisitionMethod}
+                    {src.httpStatus ? ` · HTTP ${src.httpStatus}` : ''}
+                  </p>
+                </div>
+                <SourceStatusBadge status={src.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <h2 className="text-base font-semibold text-slate-900">Execution Logs</h2>

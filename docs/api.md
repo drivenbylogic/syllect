@@ -49,3 +49,8 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `GET /api/workflows/{workflowRunId}` — Returns `WorkflowRunDetailResponse` with task statuses, attempt counts, outputs, and errors.
 - `GET /api/workflows/{workflowRunId}/logs` — Returns chronological `WorkflowLogResponse` entries.
 - `POST /api/workflows/{workflowRunId}/cancel` — Cancels the workflow run and any pending/running tasks. Returns `WorkflowRunDetailResponse`.
+
+## Sources (Phase 3)
+- `GET /api/sources?status={DISCOVERED|ACQUIRED|BLOCKED|FAILED|SKIPPED}&page=0&size=20` — Paginated list of owned discovered/acquired sources.
+- `GET /api/sources/{sourceId}` — Returns `SourceResponse` if owned.
+- `GET /api/workflows/{workflowRunId}/sources` — Lists sources associated with an owned workflow run.
