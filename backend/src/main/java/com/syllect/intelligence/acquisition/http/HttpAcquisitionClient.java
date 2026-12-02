@@ -3,6 +3,7 @@ package com.syllect.intelligence.acquisition.http;
 import com.syllect.intelligence.acquisition.http.DomainThrottleService.Permit;
 import com.syllect.intelligence.acquisition.http.UrlPolicyValidator.ValidatedUrl;
 import com.syllect.intelligence.platform.capability.CapabilityExecutionException;
+import com.syllect.intelligence.platform.policy.GovernanceService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,15 +29,18 @@ public class HttpAcquisitionClient {
     private final AcquisitionProperties properties;
     private final UrlPolicyValidator urlPolicyValidator;
     private final DomainThrottleService domainThrottleService;
+    private final GovernanceService governanceService;
     private final HttpClient httpClient;
 
     public HttpAcquisitionClient(
             AcquisitionProperties properties,
             UrlPolicyValidator urlPolicyValidator,
-            DomainThrottleService domainThrottleService) {
+            DomainThrottleService domainThrottleService,
+            GovernanceService governanceService) {
         this.properties = properties;
         this.urlPolicyValidator = urlPolicyValidator;
         this.domainThrottleService = domainThrottleService;
+        this.governanceService = governanceService;
         this.httpClient = HttpClient.newBuilder()
                 .followRedirects(Redirect.NEVER)
                 .connectTimeout(Duration.ofMillis(properties.getConnectTimeoutMs()))
@@ -44,6 +48,7 @@ public class HttpAcquisitionClient {
     }
 
     public HttpFetchResult fetch(UUID workflowRunId, String rawUrl) {
+        governanceService.assertAcquisitionAllowed();
         ValidatedUrl current = urlPolicyValidator.validate(rawUrl);
 
         for (int hop = 0; hop <= properties.getMaxRedirects(); hop++) {

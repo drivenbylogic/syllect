@@ -13,6 +13,7 @@ import com.syllect.intelligence.infrastructure.persistence.WorkflowRunEntity;
 import com.syllect.intelligence.infrastructure.persistence.WorkflowRunRepository;
 import com.syllect.intelligence.platform.capability.CapabilityDescriptor;
 import com.syllect.intelligence.platform.capability.CapabilityRegistry;
+import com.syllect.intelligence.platform.policy.GovernanceService;
 import com.syllect.intelligence.platform.workflow.WorkflowDefinitionSpec.WorkflowNodeSpec;
 import java.time.Instant;
 import java.util.List;
@@ -36,6 +37,7 @@ public class WorkflowService {
     private final TaskRunRepository taskRunRepository;
     private final WorkflowExecutionLogRepository logRepository;
     private final WorkflowEngine workflowEngine;
+    private final GovernanceService governanceService;
     private final ObjectMapper objectMapper;
 
     public WorkflowService(
@@ -47,6 +49,7 @@ public class WorkflowService {
             TaskRunRepository taskRunRepository,
             WorkflowExecutionLogRepository logRepository,
             WorkflowEngine workflowEngine,
+            GovernanceService governanceService,
             ObjectMapper objectMapper) {
         this.dagValidator = dagValidator;
         this.capabilityRegistry = capabilityRegistry;
@@ -56,11 +59,13 @@ public class WorkflowService {
         this.taskRunRepository = taskRunRepository;
         this.logRepository = logRepository;
         this.workflowEngine = workflowEngine;
+        this.governanceService = governanceService;
         this.objectMapper = objectMapper;
     }
 
     @Transactional
     public WorkflowRunEntity createAndStart(UUID ownerId, UUID researchRunId, WorkflowDefinitionSpec spec) {
+        governanceService.assertWorkflowQuota(ownerId);
         dagValidator.validate(spec);
 
         if (researchRunId != null) {

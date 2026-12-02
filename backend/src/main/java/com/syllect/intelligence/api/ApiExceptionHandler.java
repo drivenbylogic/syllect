@@ -3,6 +3,7 @@ package com.syllect.intelligence.api;
 import com.syllect.intelligence.application.BadRequestException;
 import com.syllect.intelligence.application.ConflictException;
 import com.syllect.intelligence.application.ResourceNotFoundException;
+import com.syllect.intelligence.platform.policy.GovernanceException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +33,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), null);
+    }
+
+    @ExceptionHandler(GovernanceException.class)
+    public ResponseEntity<Map<String, Object>> handleGovernance(GovernanceException ex) {
+        return build(ex.getStatus(), ex.getMessage(), null);
     }
 
     @ExceptionHandler(BadCredentialsException.class)

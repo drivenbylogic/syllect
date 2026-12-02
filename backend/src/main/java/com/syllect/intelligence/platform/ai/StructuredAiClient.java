@@ -3,6 +3,7 @@ package com.syllect.intelligence.platform.ai;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.syllect.intelligence.infrastructure.persistence.AiUsageMetricEntity;
 import com.syllect.intelligence.infrastructure.persistence.AiUsageMetricRepository;
+import com.syllect.intelligence.platform.policy.GovernanceService;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
@@ -18,14 +19,17 @@ public class StructuredAiClient {
 
     private final AiGateway aiGateway;
     private final AiUsageMetricRepository usageRepository;
+    private final GovernanceService governanceService;
     private final ObjectMapper objectMapper;
 
     public StructuredAiClient(
             AiGateway aiGateway,
             AiUsageMetricRepository usageRepository,
+            GovernanceService governanceService,
             ObjectMapper objectMapper) {
         this.aiGateway = aiGateway;
         this.usageRepository = usageRepository;
+        this.governanceService = governanceService;
         this.objectMapper = objectMapper;
     }
 
@@ -39,6 +43,7 @@ public class StructuredAiClient {
             String userMessage,
             Class<T> targetType,
             Supplier<T> fallbackSupplier) {
+        governanceService.assertAiAllowed(ownerId);
         if (!aiGateway.isConfigured()) {
             T fallback = fallbackSupplier.get();
             usageRepository.save(new AiUsageMetricEntity(

@@ -6,6 +6,7 @@ import com.syllect.intelligence.acquisition.http.UrlPolicyValidator;
 import com.syllect.intelligence.acquisition.http.UrlPolicyValidator.ValidatedUrl;
 import com.syllect.intelligence.infrastructure.persistence.SourceEntity;
 import com.syllect.intelligence.infrastructure.persistence.SourceRepository;
+import com.syllect.intelligence.platform.policy.GovernanceService;
 import com.syllect.intelligence.platform.source.AcquisitionMethod;
 import com.syllect.intelligence.platform.source.SourceStatus;
 import com.syllect.intelligence.platform.source.SourceType;
@@ -29,21 +30,25 @@ public class DiscoveryService {
     private final SearchProvider searchProvider;
     private final UrlPolicyValidator urlPolicyValidator;
     private final SourceRepository sourceRepository;
+    private final GovernanceService governanceService;
     private final ObjectMapper objectMapper;
 
     public DiscoveryService(
             SearchProvider searchProvider,
             UrlPolicyValidator urlPolicyValidator,
             SourceRepository sourceRepository,
+            GovernanceService governanceService,
             ObjectMapper objectMapper) {
         this.searchProvider = searchProvider;
         this.urlPolicyValidator = urlPolicyValidator;
         this.sourceRepository = sourceRepository;
+        this.governanceService = governanceService;
         this.objectMapper = objectMapper;
     }
 
     @Transactional
     public DiscoveryOutcome discover(UUID ownerId, UUID workflowRunId, UUID researchRunId, String query, int limit) {
+        governanceService.assertAcquisitionAllowed();
         List<SearchResult> rawResults = searchProvider.search(query, limit);
         Set<String> seenNormalizedUrls = new LinkedHashSet<>();
         List<SourceEntity> registered = new ArrayList<>();
