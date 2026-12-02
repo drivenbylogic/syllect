@@ -165,6 +165,7 @@ public class WorkflowService {
         workflow.setStatus(WorkflowRunStatus.CANCELLED);
         workflow.setCompletedAt(Instant.now());
         workflowRunRepository.save(workflow);
+        workflowEngine.markWorkflowCancelling(workflowRunId);
 
         List<TaskRunEntity> tasks = taskRunRepository.findByWorkflowRunIdOrderByCreatedAtAsc(workflowRunId);
         for (TaskRunEntity task : tasks) {

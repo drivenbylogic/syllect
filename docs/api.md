@@ -73,3 +73,11 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `GET /api/entities/{entityId}/claims` / `POST /api/entities/{entityId}/claims` — Lists or creates claims (`SOURCE_BACKED` requires `evidenceIds`; `USER_PROVIDED` and `INFERRED` are explicitly labeled).
 - `POST /api/claims/{claimId}/evidence` — Attaches supporting or contradicting evidence and re-verifies.
 - `POST /api/entities/{entityId}/verify` — Re-evaluates verification status (`VERIFIED`, `UNVERIFIED`, `CONTRADICTED`, `STALE`).
+
+## AI Intelligence (Phase 6)
+- `POST /api/ai/plan` — Interprets objective, generates a bounded DAG using registered capabilities, validates via `DagValidator`, and optionally starts execution (`execute: true`).
+- `GET /api/ai/plans` — Lists recent owned AI plans with rationale, prompt version, and model name.
+- `GET /api/ai/usage` — Returns AI usage summary (calls, input/output tokens, estimated cost USD, latency, status).
+- `GET /api/ai/evaluations` — Returns recent AI evaluation records (`PLAN_VALIDITY`, `GROUNDING`, etc.).
+- `POST /api/ai/documents/{documentId}/extract` — Extracts grounded claims from a processed document into `EvidenceEntity` + `ClaimEntity`.
+- `POST /api/ai/entities/{entityId}/analyze` — Produces evidence-grounded analysis and qualification assessment.

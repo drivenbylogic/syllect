@@ -1,4 +1,7 @@
 import type {
+  AiEvaluationRecord,
+  AiPlanRecord,
+  AiUsageSummary,
   CapabilityDescriptor,
   ClaimRecord,
   DocumentDetail,
@@ -278,5 +281,16 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       }),
+  },
+
+  ai: {
+    createPlan: (data: { objective: string; outcomeProfile: string; execute: boolean }) =>
+      request<AiPlanRecord>('/api/ai/plan', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    listPlans: () => request<AiPlanRecord[]>('/api/ai/plans'),
+    usage: () => request<AiUsageSummary>('/api/ai/usage'),
+    evaluations: () => request<AiEvaluationRecord[]>('/api/ai/evaluations'),
   },
 };

@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -55,6 +56,7 @@ public class WorkflowEngine {
     private final ExecutorService workerPool;
     private final ExecutorService taskTimeoutExecutor;
     private final Map<UUID, Future<?>> activeExecutions = new ConcurrentHashMap<>();
+    private final Set<UUID> cancellingWorkflows = ConcurrentHashMap.newKeySet();
 
     public WorkflowEngine(
             TaskClaimRepository taskClaimRepository,
@@ -101,6 +103,10 @@ public class WorkflowEngine {
         if (properties.isSchedulerEnabled()) {
             workerPool.submit(this::pollAndDispatch);
         }
+    }
+
+    public void markWorkflowCancelling(UUID workflowRunId) {
+        cancellingWorkflows.add(workflowRunId);
     }
 
     public void signalCancelTask(UUID taskRunId) {
@@ -400,6 +406,9 @@ public class WorkflowEngine {
     }
 
     private boolean isWorkflowCancelled(UUID workflowRunId) {
+        if (cancellingWorkflows.contains(workflowRunId)) {
+            return true;
+        }
         return workflowRunRepository.findById(workflowRunId)
                 .map(w -> w.getStatus() == WorkflowRunStatus.CANCELLED)
                 .orElse(true);

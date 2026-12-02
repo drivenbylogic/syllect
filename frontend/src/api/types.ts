@@ -266,3 +266,53 @@ export interface ClaimRecord {
   freshUntil: string | null;
   evidence: { stance: EvidenceStance; evidence: EvidenceRecord }[];
 }
+
+export interface AiPlanRecord {
+  id: string;
+  researchRunId: string | null;
+  workflowRunId: string | null;
+  objective: string;
+  outcomeProfile: string;
+  interpretedJson: string;
+  planDagJson: string;
+  rationale: string | null;
+  promptVersion: string;
+  modelName: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AiUsageRecord {
+  id: string;
+  taskKey: string;
+  promptId: string;
+  promptVersion: string;
+  modelProfile: string;
+  providerId: string;
+  modelName: string;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  estimatedCostUsd: number;
+  status: string;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface AiUsageSummary {
+  totalCalls: number;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalEstimatedCostUsd: number;
+  recentCalls: AiUsageRecord[];
+}
+
+export interface AiEvaluationRecord {
+  id: string;
+  workflowRunId: string | null;
+  evaluationType: string;
+  score: number;
+  passed: boolean;
+  detailsJson: string;
+  createdAt: string;
+}

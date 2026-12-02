@@ -12,8 +12,10 @@ import {
   Menu,
   PlayCircle,
   Settings,
+  Sparkles,
   X,
 } from 'lucide-react';
+import { AiWorkspacePage } from './pages/AiWorkspacePage';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AuthPage } from './pages/AuthPage';
 import { CapabilitiesPage } from './pages/CapabilitiesPage';
@@ -38,6 +40,7 @@ const navItems = [
   { to: '/sources', label: 'Sources', icon: Globe },
   { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/entities', label: 'Entities', icon: Building2 },
+  { to: '/ai', label: 'AI Studio', icon: Sparkles },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -162,6 +165,7 @@ function AppShell() {
             <Route path="/documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="/entities" element={<EntitiesPage />} />
             <Route path="/entities/:entityId" element={<EntityDetailPage />} />
+            <Route path="/ai" element={<AiWorkspacePage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
