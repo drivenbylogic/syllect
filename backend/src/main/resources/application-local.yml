@@ -1,4 +1,10 @@
-# Local development profile overrides (uses PostgreSQL defaults from application.yml)
+# Local development profile overrides (loads root .env if present)
+spring:
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+
 logging:
   level:
     com.syllect.intelligence: DEBUG

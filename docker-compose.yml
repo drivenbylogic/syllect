@@ -11,7 +11,7 @@ services:
     volumes:
       - syllect_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-syllect} -d ${POSTGRES_DB:-syllect}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-syllect} -d ${POSTGRES_DB:-syllect}" ]
       interval: 5s
       timeout: 5s
       retries: 10

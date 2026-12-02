@@ -21,6 +21,7 @@ import com.syllect.intelligence.platform.workflow.WorkflowService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,13 +71,14 @@ public class AiPlannerService {
 
         PromptTemplate prompt = promptRegistry.get("workflow-planner");
         String capabilityCatalog = capabilityRegistry.listDescriptors().stream()
-                .map(CapabilityDescriptor::id)
-                .reduce((a, b) -> a + ", " + b)
-                .orElse("");
+                .map(d -> d.id() + "(" + d.inputSchema().stream()
+                        .map(f -> f.name() + ":" + f.type() + (f.required() ? "*" : "?"))
+                        .collect(Collectors.joining(", ")) + ")")
+                .collect(Collectors.joining("; "));
 
         String userMessage = "Goal: " + interpreted.value().goalSummary()
                 + "\nOutcome Profile: " + outcomeProfile
-                + "\nRegistered Capabilities: " + capabilityCatalog
+                + "\nRegistered Capabilities & Input Schemas (*=required, ?=optional): " + capabilityCatalog
                 + "\nMax Tasks Budget: " + interpreted.value().maxTasksBudget();
 
         StructuredResult<GeneratedPlan> planRes = aiClient.execute(

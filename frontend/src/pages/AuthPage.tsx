@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import syllectLogo from '../resources/Syllect_Logo.png';
 
 export function AuthPage() {
   const { login, register } = useAuth();
@@ -39,8 +40,9 @@ export function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Syllect</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <img src={syllectLogo} alt="Syllect" className="h-9 w-auto object-contain" />
+          <h1 className="sr-only">Syllect</h1>
+          <p className="mt-2 text-sm text-slate-600">
             {mode === 'login'
               ? 'Sign in to your web intelligence workspace.'
               : 'Create an operator account to manage research projects.'}

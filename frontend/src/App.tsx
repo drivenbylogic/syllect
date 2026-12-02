@@ -36,6 +36,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SourcesPage } from './pages/SourcesPage';
 import { WorkflowDetailPage } from './pages/WorkflowDetailPage';
 import { WorkflowsPage } from './pages/WorkflowsPage';
+import syllectLogo from './resources/Syllect_Logo.png';
 
 const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
@@ -73,8 +74,8 @@ function AppShell() {
       <div>
         <div className="mb-8 flex items-center justify-between px-2">
           <div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">Syllect</span>
-            <p className="text-xs text-slate-500">Lead Intelligence Engine</p>
+            <img src={syllectLogo} alt="Syllect" className="h-8 w-auto object-contain" />
+            <p className="mt-1 text-xs text-slate-500">Lead Intelligence Engine</p>
           </div>
           <button
             type="button"
@@ -129,7 +130,7 @@ function AppShell() {
     <div className="flex min-h-screen flex-col bg-slate-50 md:flex-row">
       {/* Mobile header */}
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <span className="text-base font-bold tracking-tight text-slate-900">Syllect</span>
+        <img src={syllectLogo} alt="Syllect" className="h-7 w-auto object-contain" />
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}

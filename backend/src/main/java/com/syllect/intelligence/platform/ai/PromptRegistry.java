@@ -26,9 +26,10 @@ public class PromptRegistry {
                     "workflow-planner",
                     "1.0.0",
                     ModelProfile.REASONING_ANALYSIS,
-                    "Generate a bounded workflow DAG JSON using ONLY the provided registered capability IDs. "
+                    "Generate a bounded workflow DAG JSON using ONLY the provided registered capability IDs and their exact input parameter schemas. "
                             + "Return JSON with keys: name (string), rationale (string), nodes (array of {nodeKey, capabilityId, params, dependsOn}). "
-                            + "Never invent capability IDs or include executable code."
+                            + "STRICT SCHEMA RULES: For each node's params object, include ONLY parameter names explicitly listed in that capability's inputs schema (parameters marked * are required; ? are optional). "
+                            + "Never invent extra parameter keys. Do not include capabilities whose required inputs (such as a known url or canonicalName) are not yet known at planning time; for open-ended discovery goals, use acquisition.search and core.merge. Never include executable code."
             ),
             "query-generator", new PromptTemplate(
                     "query-generator",
