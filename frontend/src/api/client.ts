@@ -1,13 +1,19 @@
 import type {
   CapabilityDescriptor,
+  ClaimRecord,
   DocumentDetail,
   DocumentStatus,
   DocumentSummary,
+  EntityDetail,
+  EntitySummary,
+  EvidenceRecord,
   HealthResponse,
+  MergeCandidate,
   OutcomeProfile,
   PageResponse,
   Project,
   ProjectStatus,
+  ProvenanceType,
   ResearchRun,
   SourceRecord,
   SourceStatus,
@@ -214,5 +220,63 @@ export const api = {
       return request<PageResponse<DocumentSummary>>(`/api/documents${qs ? `?${qs}` : ''}`);
     },
     get: (documentId: string) => request<DocumentDetail>(`/api/documents/${documentId}`),
+  },
+
+  entities: {
+    list: (params: { page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<EntitySummary>>(`/api/entities${qs ? `?${qs}` : ''}`);
+    },
+    get: (entityId: string) => request<EntityDetail>(`/api/entities/${entityId}`),
+    create: (data: {
+      canonicalName: string;
+      primaryDomain?: string;
+      locationHint?: string;
+      aliases?: string[];
+    }) =>
+      request<EntityDetail>('/api/entities', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    candidates: () => request<MergeCandidate[]>('/api/entities/candidates'),
+    merge: (sourceEntityId: string, targetEntityId: string, reason?: string) =>
+      request('/api/entities/merge', {
+        method: 'POST',
+        body: JSON.stringify({ sourceEntityId, targetEntityId, reason }),
+      }),
+    rejectCandidate: (candidateId: string) =>
+      request<void>(`/api/entities/candidates/${candidateId}/reject`, {
+        method: 'POST',
+      }),
+    claims: (entityId: string) => request<ClaimRecord[]>(`/api/entities/${entityId}/claims`),
+    createClaim: (
+      entityId: string,
+      data: {
+        predicate: string;
+        value: string;
+        provenanceType: ProvenanceType;
+        evidenceIds?: string[];
+      },
+    ) =>
+      request<ClaimRecord>(`/api/entities/${entityId}/claims`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    verify: (entityId: string) =>
+      request<ClaimRecord[]>(`/api/entities/${entityId}/verify`, {
+        method: 'POST',
+      }),
+  },
+
+  evidence: {
+    list: () => request<EvidenceRecord[]>('/api/evidence'),
+    create: (data: { sourceUrl?: string; locator?: string; excerpt: string }) =>
+      request<EvidenceRecord>('/api/evidence', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
   },
 };

@@ -201,3 +201,68 @@ export interface DocumentDetail extends DocumentSummary {
   extractedData: Record<string, unknown>;
   sections: DocumentSection[];
 }
+
+export type EntityStatus = 'ACTIVE' | 'MERGED';
+export type ProvenanceType = 'SOURCE_BACKED' | 'USER_PROVIDED' | 'INFERRED';
+export type VerificationStatus = 'UNVERIFIED' | 'VERIFIED' | 'CONTRADICTED' | 'STALE';
+export type EvidenceStance = 'SUPPORTING' | 'CONTRADICTING';
+
+export interface EntitySummary {
+  id: string;
+  entityType: 'ORGANIZATION';
+  canonicalName: string;
+  normalizedName: string;
+  primaryDomain: string | null;
+  locationHint: string | null;
+  status: EntityStatus;
+  mergedIntoEntityId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EntityDetail extends EntitySummary {
+  aliases: { id: string; aliasName: string; normalizedAlias: string }[];
+  identifiers: { id: string; idType: string; idValue: string }[];
+  relationships: {
+    id: string;
+    fromEntityId: string;
+    toEntityId: string;
+    relationshipType: string;
+    confidence: number;
+  }[];
+}
+
+export interface MergeCandidate {
+  id: string;
+  sourceEntityId: string;
+  targetEntityId: string;
+  matchScore: number;
+  matchReasons: string[];
+  status: string;
+  createdAt: string;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  sourceId: string | null;
+  documentId: string | null;
+  sourceUrl: string | null;
+  contentHash: string | null;
+  locator: string | null;
+  excerpt: string;
+  extractionMethod: string;
+  retrievedAt: string;
+}
+
+export interface ClaimRecord {
+  id: string;
+  entityId: string;
+  predicate: string;
+  value: string;
+  provenanceType: ProvenanceType;
+  verificationStatus: VerificationStatus;
+  confidence: number;
+  observedAt: string;
+  freshUntil: string | null;
+  evidence: { stance: EvidenceStance; evidence: EvidenceRecord }[];
+}

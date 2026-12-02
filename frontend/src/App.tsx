@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import {
+  Building2,
   Cpu,
   FileText,
   FolderKanban,
@@ -18,6 +19,8 @@ import { AuthPage } from './pages/AuthPage';
 import { CapabilitiesPage } from './pages/CapabilitiesPage';
 import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DocumentsPage } from './pages/DocumentsPage';
+import { EntitiesPage } from './pages/EntitiesPage';
+import { EntityDetailPage } from './pages/EntityDetailPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -34,6 +37,7 @@ const navItems = [
   { to: '/workflows', label: 'Workflows', icon: GitBranch },
   { to: '/sources', label: 'Sources', icon: Globe },
   { to: '/documents', label: 'Documents', icon: FileText },
+  { to: '/entities', label: 'Entities', icon: Building2 },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -156,6 +160,8 @@ function AppShell() {
             <Route path="/sources" element={<SourcesPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
             <Route path="/documents/:documentId" element={<DocumentDetailPage />} />
+            <Route path="/entities" element={<EntitiesPage />} />
+            <Route path="/entities/:entityId" element={<EntityDetailPage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

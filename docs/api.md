@@ -59,3 +59,17 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `GET /api/documents?status={PROCESSED|FAILED|UNSUPPORTED}&page=0&size=20` — Paginated list of owned processed documents.
 - `GET /api/documents/{documentId}` — Returns `DocumentDetailResponse` including normalized text preview, metadata, links, extracted structured data, and ordered `sections` with `locator`s.
 - `GET /api/sources/{sourceId}/documents` — Lists documents associated with an owned source.
+
+## Entities, Claims & Evidence (Phase 5)
+- `GET /api/entities?page=0&size=20` — Paginated list of active owned organization entities.
+- `POST /api/entities` — Creates an organization entity (`canonicalName`, `primaryDomain?`, `locationHint?`, `aliases?`, `identifiers?`, `sourceId?`) and computes deterministic duplicate merge candidates.
+- `GET /api/entities/{entityId}` — Returns `EntityDetailResponse` with aliases, identifiers, and relationships.
+- `POST /api/entities/{entityId}/relationships` — Links two owned entities (`toEntityId`, `relationshipType`, `sourceId?`, `confidence?`).
+- `GET /api/entities/candidates` — Lists `PENDING_REVIEW` duplicate merge candidates.
+- `POST /api/entities/candidates/{candidateId}/reject` — Dismisses a merge candidate.
+- `POST /api/entities/merge` — Merges `sourceEntityId` into `targetEntityId` with auditable snapshot history.
+- `POST /api/entities/merges/{mergeId}/revert` — Reverts a previous merge from snapshot history.
+- `GET /api/evidence` / `POST /api/evidence` — Lists or records evidence (`sourceId?`, `documentId?`, `sourceUrl?`, `locator?`, `excerpt`, `extractionMethod?`).
+- `GET /api/entities/{entityId}/claims` / `POST /api/entities/{entityId}/claims` — Lists or creates claims (`SOURCE_BACKED` requires `evidenceIds`; `USER_PROVIDED` and `INFERRED` are explicitly labeled).
+- `POST /api/claims/{claimId}/evidence` — Attaches supporting or contradicting evidence and re-verifies.
+- `POST /api/entities/{entityId}/verify` — Re-evaluates verification status (`VERIFIED`, `UNVERIFIED`, `CONTRADICTED`, `STALE`).
