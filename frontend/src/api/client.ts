@@ -1,5 +1,8 @@
 import type {
   CapabilityDescriptor,
+  DocumentDetail,
+  DocumentStatus,
+  DocumentSummary,
   HealthResponse,
   OutcomeProfile,
   PageResponse,
@@ -199,5 +202,17 @@ export const api = {
       const qs = search.toString();
       return request<PageResponse<SourceRecord>>(`/api/sources${qs ? `?${qs}` : ''}`);
     },
+  },
+
+  documents: {
+    list: (params: { status?: DocumentStatus; page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.status) search.set('status', params.status);
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<DocumentSummary>>(`/api/documents${qs ? `?${qs}` : ''}`);
+    },
+    get: (documentId: string) => request<DocumentDetail>(`/api/documents/${documentId}`),
   },
 };

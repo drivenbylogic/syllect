@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import {
   Cpu,
+  FileText,
   FolderKanban,
   GitBranch,
   Globe,
@@ -15,6 +16,8 @@ import {
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AuthPage } from './pages/AuthPage';
 import { CapabilitiesPage } from './pages/CapabilitiesPage';
+import { DocumentDetailPage } from './pages/DocumentDetailPage';
+import { DocumentsPage } from './pages/DocumentsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -30,6 +33,7 @@ const navItems = [
   { to: '/runs', label: 'Runs', icon: PlayCircle },
   { to: '/workflows', label: 'Workflows', icon: GitBranch },
   { to: '/sources', label: 'Sources', icon: Globe },
+  { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -150,6 +154,8 @@ function AppShell() {
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflows/:workflowRunId" element={<WorkflowDetailPage />} />
             <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/documents" element={<DocumentsPage />} />
+            <Route path="/documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

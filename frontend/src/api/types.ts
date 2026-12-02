@@ -163,3 +163,41 @@ export interface SourceRecord {
   retrievedAt: string | null;
   createdAt: string;
 }
+
+export type DocumentStatus = 'PROCESSED' | 'FAILED' | 'UNSUPPORTED';
+
+export interface DocumentSummary {
+  id: string;
+  sourceId: string;
+  workflowRunId: string | null;
+  detectedMimeType: string;
+  processingVersion: string;
+  status: DocumentStatus;
+  title: string | null;
+  language: string | null;
+  pageCount: number | null;
+  sectionCount: number;
+  normalizedCharCount: number;
+  contentHash: string | null;
+  failureReason: string | null;
+  processedAt: string | null;
+  createdAt: string;
+}
+
+export interface DocumentSection {
+  id: string;
+  sectionIndex: number;
+  heading: string | null;
+  locator: string;
+  normalizedText: string;
+  charCount: number;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  artifactKey: string | null;
+  normalizedTextPreview: string | null;
+  metadata: Record<string, unknown>;
+  links: string[];
+  extractedData: Record<string, unknown>;
+  sections: DocumentSection[];
+}

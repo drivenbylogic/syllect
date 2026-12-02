@@ -54,3 +54,8 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `GET /api/sources?status={DISCOVERED|ACQUIRED|BLOCKED|FAILED|SKIPPED}&page=0&size=20` — Paginated list of owned discovered/acquired sources.
 - `GET /api/sources/{sourceId}` — Returns `SourceResponse` if owned.
 - `GET /api/workflows/{workflowRunId}/sources` — Lists sources associated with an owned workflow run.
+
+## Documents (Phase 4)
+- `GET /api/documents?status={PROCESSED|FAILED|UNSUPPORTED}&page=0&size=20` — Paginated list of owned processed documents.
+- `GET /api/documents/{documentId}` — Returns `DocumentDetailResponse` including normalized text preview, metadata, links, extracted structured data, and ordered `sections` with `locator`s.
+- `GET /api/sources/{sourceId}/documents` — Lists documents associated with an owned source.
