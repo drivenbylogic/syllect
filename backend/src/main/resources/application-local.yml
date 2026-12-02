@@ -1,0 +1,4 @@
+# Local development profile overrides (uses PostgreSQL defaults from application.yml)
+logging:
+  level:
+    com.syllect.intelligence: DEBUG
