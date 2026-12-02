@@ -316,3 +316,35 @@ export interface AiEvaluationRecord {
   detailsJson: string;
   createdAt: string;
 }
+
+export interface OutcomeModuleDescriptor {
+  id: string;
+  version: string;
+  displayName: string;
+  description: string;
+  inputSchema: { name: string; type: string; required: boolean; description: string }[];
+  extractionSchemaFields: string[];
+  outputSchemaVersion: string;
+  scoringRules: { name: string; weight: number; description: string }[];
+  defaultMaxTasks: number;
+  defaultMaxDurationSeconds: number;
+  promptFocus: string;
+}
+
+export interface OutcomeResultRecord {
+  id: string;
+  researchRunId: string | null;
+  workflowRunId: string | null;
+  entityId: string | null;
+  outcomeModuleId: string;
+  outcomeModuleVersion: string;
+  schemaVersion: string;
+  qualificationLabel: string;
+  score: number;
+  observations: unknown[];
+  inferences: string[];
+  recommendations: string[];
+  evidenceIds: string[];
+  structuredOutput: Record<string, unknown>;
+  createdAt: string;
+}

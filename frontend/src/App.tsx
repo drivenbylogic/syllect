@@ -7,6 +7,7 @@ import {
   FolderKanban,
   GitBranch,
   Globe,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -23,6 +24,7 @@ import { DocumentDetailPage } from './pages/DocumentDetailPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { EntitiesPage } from './pages/EntitiesPage';
 import { EntityDetailPage } from './pages/EntityDetailPage';
+import { OutcomeModulesPage } from './pages/OutcomeModulesPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -40,6 +42,7 @@ const navItems = [
   { to: '/sources', label: 'Sources', icon: Globe },
   { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/entities', label: 'Entities', icon: Building2 },
+  { to: '/outcomes', label: 'Outcomes', icon: Layers },
   { to: '/ai', label: 'AI Studio', icon: Sparkles },
   { to: '/capabilities', label: 'Capabilities', icon: Cpu },
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -165,6 +168,7 @@ function AppShell() {
             <Route path="/documents/:documentId" element={<DocumentDetailPage />} />
             <Route path="/entities" element={<EntitiesPage />} />
             <Route path="/entities/:entityId" element={<EntityDetailPage />} />
+            <Route path="/outcomes" element={<OutcomeModulesPage />} />
             <Route path="/ai" element={<AiWorkspacePage />} />
             <Route path="/capabilities" element={<CapabilitiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />

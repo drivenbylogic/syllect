@@ -12,7 +12,9 @@ import type {
   EvidenceRecord,
   HealthResponse,
   MergeCandidate,
+  OutcomeModuleDescriptor,
   OutcomeProfile,
+  OutcomeResultRecord,
   PageResponse,
   Project,
   ProjectStatus,
@@ -292,5 +294,21 @@ export const api = {
     listPlans: () => request<AiPlanRecord[]>('/api/ai/plans'),
     usage: () => request<AiUsageSummary>('/api/ai/usage'),
     evaluations: () => request<AiEvaluationRecord[]>('/api/ai/evaluations'),
+  },
+
+  outcomes: {
+    listModules: () => request<OutcomeModuleDescriptor[]>('/api/outcome-modules'),
+    startWorkflow: (moduleId: string, data: { objective: string; inputs: Record<string, unknown> }) =>
+      request<WorkflowRunSummary>(`/api/outcome-modules/${moduleId}/run`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    listResults: (params: { page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<OutcomeResultRecord>>(`/api/outcome-results${qs ? `?${qs}` : ''}`);
+    },
   },
 };

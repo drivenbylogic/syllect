@@ -35,6 +35,9 @@ public class ResearchRunEntity {
     @Column(nullable = false, length = 32)
     private ResearchRunStatus status;
 
+    @Column(name = "outcome_inputs_json", columnDefinition = "TEXT")
+    private String outcomeInputsJson;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -93,6 +96,14 @@ public class ResearchRunEntity {
 
     public ResearchRunStatus getStatus() {
         return status;
+    }
+
+    public String getOutcomeInputsJson() {
+        return outcomeInputsJson;
+    }
+
+    public void setOutcomeInputsJson(String outcomeInputsJson) {
+        this.outcomeInputsJson = outcomeInputsJson;
     }
 
     public Instant getCreatedAt() {

@@ -81,3 +81,9 @@ All project endpoints are scoped to the authenticated user (`ownerId`). Accessin
 - `GET /api/ai/evaluations` — Returns recent AI evaluation records (`PLAN_VALIDITY`, `GROUNDING`, etc.).
 - `POST /api/ai/documents/{documentId}/extract` — Extracts grounded claims from a processed document into `EvidenceEntity` + `ClaimEntity`.
 - `POST /api/ai/entities/{entityId}/analyze` — Produces evidence-grounded analysis and qualification assessment.
+
+## Outcome Modules (Phase 7)
+- `GET /api/outcome-modules` — Lists registered outcome modules (`commercial-prospecting`, `csr-intelligence`, `general-research`) with input/extraction schemas and scoring rules.
+- `POST /api/outcome-modules/{moduleId}/run` — Validates module inputs and starts a core-capability workflow run.
+- `POST /api/outcome-modules/{moduleId}/evaluate/{entityId}` — Evaluates an entity's claims/evidence against the module and persists an `OutcomeResultResponse` separating observations, inferences, and recommendations.
+- `GET /api/outcome-results?page=0&size=20` — Paginated list of owned outcome evaluation results.
