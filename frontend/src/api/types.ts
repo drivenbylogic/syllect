@@ -1,0 +1,140 @@
+export type ProjectStatus = 'ACTIVE' | 'ARCHIVED';
+export type ResearchRunStatus = 'PLANNED';
+
+export interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string | null;
+  objective: string;
+  status: ProjectStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchRun {
+  id: string;
+  projectId: string;
+  objective: string;
+  outcomeProfile: string;
+  status: ResearchRunStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OutcomeProfile {
+  id: string;
+  displayName: string;
+  description: string;
+}
+
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  timestamp: string;
+}
+
+export type WorkflowRunStatus =
+  | 'PENDING'
+  | 'RUNNING'
+  | 'COMPLETED'
+  | 'PARTIAL_SUCCESS'
+  | 'FAILED'
+  | 'CANCELLED';
+
+export type TaskStatus =
+  | 'PENDING'
+  | 'READY'
+  | 'RUNNING'
+  | 'RETRYING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'WAITING_FOR_APPROVAL';
+
+export interface CapabilityField {
+  name: string;
+  type: 'STRING' | 'INTEGER' | 'BOOLEAN' | 'OBJECT' | 'ARRAY';
+  required: boolean;
+  description: string;
+}
+
+export interface CapabilityDescriptor {
+  id: string;
+  version: string;
+  description: string;
+  inputSchema: CapabilityField[];
+  outputSchema: CapabilityField[];
+  defaultTimeoutSeconds: number;
+  defaultMaxRetries: number;
+}
+
+export interface WorkflowNodeInput {
+  nodeKey: string;
+  capabilityId: string;
+  params: Record<string, unknown>;
+  dependsOn: string[];
+  conditionType?: 'ON_ALL_SUCCESS' | 'ON_ANY_SUCCESS' | 'ALWAYS';
+  timeoutSeconds?: number;
+  maxRetries?: number;
+}
+
+export interface WorkflowRunSummary {
+  id: string;
+  researchRunId: string | null;
+  name: string;
+  status: WorkflowRunStatus;
+  tasksTotal: number;
+  tasksCompleted: number;
+  tasksFailed: number;
+  tasksCancelled: number;
+  budgetMaxTasks: number;
+  budgetMaxDurationSeconds: number;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface TaskRun {
+  id: string;
+  nodeKey: string;
+  capabilityId: string;
+  capabilityVersion: string;
+  status: TaskStatus;
+  dependsOn: string[];
+  conditionType: string;
+  attemptCount: number;
+  maxRetries: number;
+  timeoutSeconds: number;
+  output: Record<string, unknown> | null;
+  lastError: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+export interface WorkflowRunDetail extends WorkflowRunSummary {
+  tasks: TaskRun[];
+}
+
+export interface WorkflowLog {
+  id: string;
+  taskRunId: string | null;
+  level: string;
+  message: string;
+  createdAt: string;
+}

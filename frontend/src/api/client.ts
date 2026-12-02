@@ -1,0 +1,189 @@
+import type {
+  CapabilityDescriptor,
+  HealthResponse,
+  OutcomeProfile,
+  PageResponse,
+  Project,
+  ProjectStatus,
+  ResearchRun,
+  User,
+  WorkflowLog,
+  WorkflowNodeInput,
+  WorkflowRunDetail,
+  WorkflowRunSummary,
+} from './types';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly fieldErrors?: Record<string, string>;
+
+  constructor(status: number, message: string, fieldErrors?: Record<string, string>) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+function getCookie(name: string): string | null {
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(';');
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+async function ensureCsrfToken(): Promise<string | null> {
+  const existing = getCookie('XSRF-TOKEN');
+  if (existing) {
+    return existing;
+  }
+  await fetch('/api/auth/csrf', { credentials: 'include' });
+  return getCookie('XSRF-TOKEN');
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const csrfToken = await ensureCsrfToken();
+    if (csrfToken) {
+      headers.set('X-XSRF-TOKEN', csrfToken);
+    }
+  }
+
+  const response = await fetch(path, {
+    ...options,
+    method,
+    headers,
+    credentials: 'include',
+  });
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  const isJson = contentType.includes('application/json');
+  const payload = isJson ? await response.json() : null;
+
+  if (!response.ok) {
+    const message =
+      (payload && typeof payload.message === 'string' && payload.message) ||
+      `Request failed (${response.status})`;
+    const fieldErrors =
+      payload && typeof payload.fieldErrors === 'object' && payload.fieldErrors !== null
+        ? (payload.fieldErrors as Record<string, string>)
+        : undefined;
+    throw new ApiError(response.status, message, fieldErrors);
+  }
+
+  return payload as T;
+}
+
+export const api = {
+  health: () => request<HealthResponse>('/api/health'),
+
+  auth: {
+    me: () => request<User>('/api/auth/me'),
+    login: (email: string, password: string) =>
+      request<User>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    register: (email: string, displayName: string, password: string) =>
+      request<User>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, displayName, password }),
+      }),
+    logout: () =>
+      request<void>('/api/auth/logout', {
+        method: 'POST',
+      }),
+  },
+
+  projects: {
+    list: (params: { status?: ProjectStatus; page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.status) search.set('status', params.status);
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<Project>>(`/api/projects${qs ? `?${qs}` : ''}`);
+    },
+    get: (projectId: string) => request<Project>(`/api/projects/${projectId}`),
+    create: (data: { name: string; description?: string; objective: string }) =>
+      request<Project>('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (
+      projectId: string,
+      data: { name: string; description?: string; objective: string; status?: ProjectStatus },
+    ) =>
+      request<Project>(`/api/projects/${projectId}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    delete: (projectId: string) =>
+      request<void>(`/api/projects/${projectId}`, {
+        method: 'DELETE',
+      }),
+  },
+
+  runs: {
+    listOutcomeProfiles: () => request<OutcomeProfile[]>('/api/outcome-profiles'),
+    listAll: (params: { page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<ResearchRun>>(`/api/runs${qs ? `?${qs}` : ''}`);
+    },
+    listByProject: (projectId: string, params: { page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<ResearchRun>>(`/api/projects/${projectId}/runs${qs ? `?${qs}` : ''}`);
+    },
+    create: (projectId: string, data: { objective?: string; outcomeProfile: string }) =>
+      request<ResearchRun>(`/api/projects/${projectId}/runs`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  },
+
+  capabilities: {
+    list: () => request<CapabilityDescriptor[]>('/api/capabilities'),
+  },
+
+  workflows: {
+    list: (params: { page?: number; size?: number } = {}) => {
+      const search = new URLSearchParams();
+      if (params.page !== undefined) search.set('page', String(params.page));
+      if (params.size !== undefined) search.set('size', String(params.size));
+      const qs = search.toString();
+      return request<PageResponse<WorkflowRunSummary>>(`/api/workflows${qs ? `?${qs}` : ''}`);
+    },
+    get: (workflowRunId: string) => request<WorkflowRunDetail>(`/api/workflows/${workflowRunId}`),
+    logs: (workflowRunId: string) => request<WorkflowLog[]>(`/api/workflows/${workflowRunId}/logs`),
+    create: (data: { name: string; researchRunId?: string; nodes: WorkflowNodeInput[] }) =>
+      request<WorkflowRunDetail>('/api/workflows', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    cancel: (workflowRunId: string) =>
+      request<WorkflowRunDetail>(`/api/workflows/${workflowRunId}/cancel`, {
+        method: 'POST',
+      }),
+  },
+};

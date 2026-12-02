@@ -1,0 +1,51 @@
+# Syllect REST API (Phase 1)
+
+All endpoints are served under `/api`. Protected endpoints require an authenticated session cookie; unauthenticated requests return `401 Unauthorized`. State-changing authenticated requests (`POST`, `PUT`, `DELETE`) require the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie.
+
+## Error Format
+Errors return JSON with:
+```json
+{
+  "timestamp": "2026-12-02T04:30:00Z",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "fieldErrors": {
+    "name": "must not be blank"
+  }
+}
+```
+
+## Health
+- `GET /api/health` (public) — Returns `{ status, service, timestamp }`.
+
+## Authentication (`/api/auth`)
+- `GET /api/auth/csrf` (public) — Initializes and returns `{ token }` for CSRF.
+- `POST /api/auth/register` (public) — Body: `{ email, displayName, password }`. Creates user, establishes session, returns `201 Created` with `UserResponse`. Returns `409 Conflict` if email already exists.
+- `POST /api/auth/login` (public) — Body: `{ email, password }`. Authenticates, establishes session, returns `200 OK` with `UserResponse`.
+- `POST /api/auth/logout` (authenticated) — Invalidates session, returns `204 No Content`.
+- `GET /api/auth/me` (authenticated) — Returns current `UserResponse` (`{ id, email, displayName, createdAt }`).
+
+## Projects (`/api/projects`)
+All project endpoints are scoped to the authenticated user (`ownerId`). Accessing another user's project returns `404 Not Found`.
+
+- `GET /api/projects?status={ACTIVE|ARCHIVED}&page=0&size=20` — Paginated list sorted by `updatedAt` DESC (`size` capped at 100). Returns `PageResponse<ProjectResponse>`.
+- `POST /api/projects` — Body: `{ name, description?, objective }`. Returns `201 Created` with `ProjectResponse`.
+- `GET /api/projects/{projectId}` — Returns `ProjectResponse`.
+- `PUT /api/projects/{projectId}` — Body: `{ name, description?, objective, status? }`. Returns `ProjectResponse`.
+- `DELETE /api/projects/{projectId}` — Deletes project and cascaded runs. Returns `204 No Content`.
+
+## Outcome Profiles & Research Runs
+- `GET /api/outcome-profiles` — Returns list of available Phase 1 outcome profiles (`commercial-prospecting`, `csr-intelligence`, `general-research`).
+- `GET /api/projects/{projectId}/runs?page=0&size=20` — Paginated runs for an owned project, sorted by `createdAt` DESC.
+- `POST /api/projects/{projectId}/runs` — Body: `{ objective?, outcomeProfile }`. Creates a `PLANNED` run record (if `objective` is blank/omitted, inherits the project's objective). Execution is deferred to Phase 2. Returns `201 Created` with `ResearchRunResponse`.
+- `GET /api/runs?page=0&size=20` — Paginated runs across all projects owned by the authenticated user.
+- `GET /api/runs/{runId}` — Returns `ResearchRunResponse` if owned.
+
+## Capabilities & Workflows (Phase 2)
+- `GET /api/capabilities` — Lists registered capability contracts (`id`, `version`, `description`, `inputSchema`, `outputSchema`, `defaultTimeoutSeconds`, `defaultMaxRetries`).
+- `POST /api/workflows` — Validates DAG (`DagValidator`) and starts a persisted workflow run. Body: `{ name, version?, researchRunId?, budgetMaxTasks?, budgetMaxDurationSeconds?, nodes: [{ nodeKey, capabilityId, params, dependsOn, conditionType?, timeoutSeconds?, maxRetries? }] }`. Returns `201 Created` with `WorkflowRunDetailResponse`.
+- `GET /api/workflows?page=0&size=20` — Paginated list of owned `WorkflowRunSummaryResponse`.
+- `GET /api/workflows/{workflowRunId}` — Returns `WorkflowRunDetailResponse` with task statuses, attempt counts, outputs, and errors.
+- `GET /api/workflows/{workflowRunId}/logs` — Returns chronological `WorkflowLogResponse` entries.
+- `POST /api/workflows/{workflowRunId}/cancel` — Cancels the workflow run and any pending/running tasks. Returns `WorkflowRunDetailResponse`.
