@@ -10,6 +10,7 @@ import type {
   EntityDetail,
   EntitySummary,
   EvidenceRecord,
+  ExecuteRunResponse,
   HealthResponse,
   MergeCandidate,
   OutcomeModuleDescriptor,
@@ -179,6 +180,10 @@ export const api = {
       request<ResearchRun>(`/api/projects/${projectId}/runs`, {
         method: 'POST',
         body: JSON.stringify(data),
+      }),
+    execute: (runId: string) =>
+      request<ExecuteRunResponse>(`/api/runs/${runId}/execute`, {
+        method: 'POST',
       }),
   },
 

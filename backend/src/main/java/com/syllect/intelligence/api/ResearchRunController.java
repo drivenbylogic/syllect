@@ -2,10 +2,13 @@ package com.syllect.intelligence.api;
 
 import com.syllect.intelligence.api.dto.PageResponse;
 import com.syllect.intelligence.api.dto.ResearchRunDtos.CreateRunRequest;
+import com.syllect.intelligence.api.dto.ResearchRunDtos.ExecuteRunResponse;
 import com.syllect.intelligence.api.dto.ResearchRunDtos.OutcomeProfileResponse;
 import com.syllect.intelligence.api.dto.ResearchRunDtos.ResearchRunResponse;
 import com.syllect.intelligence.api.security.SyllectUserPrincipal;
 import com.syllect.intelligence.application.OutcomeProfile;
+import com.syllect.intelligence.application.ResearchRunExecutionService;
+import com.syllect.intelligence.application.ResearchRunExecutionService.ExecutionLaunch;
 import com.syllect.intelligence.application.ResearchRunService;
 import com.syllect.intelligence.infrastructure.persistence.ResearchRunEntity;
 import jakarta.validation.Valid;
@@ -34,9 +37,13 @@ public class ResearchRunController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final ResearchRunService researchRunService;
+    private final ResearchRunExecutionService executionService;
 
-    public ResearchRunController(ResearchRunService researchRunService) {
+    public ResearchRunController(
+            ResearchRunService researchRunService,
+            ResearchRunExecutionService executionService) {
         this.researchRunService = researchRunService;
+        this.executionService = executionService;
     }
 
     @GetMapping("/outcome-profiles")
@@ -86,6 +93,16 @@ public class ResearchRunController {
             @AuthenticationPrincipal SyllectUserPrincipal principal,
             @PathVariable UUID runId) {
         return ResearchRunResponse.from(researchRunService.getOwned(runId, principal.getId()));
+    }
+
+    @PostMapping("/runs/{runId}/execute")
+    public ResponseEntity<ExecuteRunResponse> execute(
+            @AuthenticationPrincipal SyllectUserPrincipal principal,
+            @PathVariable UUID runId) {
+        ExecutionLaunch launched = executionService.executeRun(runId, principal.getId());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+                new ExecuteRunResponse(ResearchRunResponse.from(launched.run()), launched.workflowRunId())
+        );
     }
 
     private Pageable defaultPageable(int page, int size) {

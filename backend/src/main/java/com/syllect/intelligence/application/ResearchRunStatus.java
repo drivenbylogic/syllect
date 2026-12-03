@@ -1,5 +1,8 @@
 package com.syllect.intelligence.application;
 
 public enum ResearchRunStatus {
-    PLANNED
+    PLANNED,
+    RUNNING,
+    COMPLETED,
+    FAILED
 }

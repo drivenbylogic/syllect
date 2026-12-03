@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Info, Pencil, PlayCircle, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Play, PlayCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { OutcomeProfile, Project, ResearchRun } from '../api/types';
 import { ProjectFormModal } from '../components/ProjectFormModal';
@@ -18,6 +18,8 @@ export function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [runSubmitting, setRunSubmitting] = useState(false);
+  const [executingRunId, setExecutingRunId] = useState<string | null>(null);
+  const [launchedWorkflowId, setLaunchedWorkflowId] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -48,23 +50,47 @@ export function ProjectDetailPage() {
     void loadData();
   }, [loadData]);
 
-  async function handleCreateRun(e: FormEvent) {
-    e.preventDefault();
+  async function createRun(executeImmediately: boolean) {
     if (!projectId) return;
     setRunSubmitting(true);
     setRunError(null);
     try {
-      await api.runs.create(projectId, {
+      const created = await api.runs.create(projectId, {
         objective: runObjective.trim() ? runObjective : undefined,
         outcomeProfile: selectedProfile,
       });
+      if (executeImmediately) {
+        const execRes = await api.runs.execute(created.id);
+        setLaunchedWorkflowId(execRes.workflowRunId);
+      }
       setRunObjective('');
       const runsRes = await api.runs.listByProject(projectId, { page: 0, size: 20 });
       setRuns(runsRes.items);
     } catch (err: unknown) {
-      setRunError(err instanceof ApiError ? err.message : 'Failed to create research run');
+      setRunError(err instanceof ApiError ? err.message : 'Failed to launch research run');
     } finally {
       setRunSubmitting(false);
+    }
+  }
+
+  async function handleCreateRun(e: FormEvent) {
+    e.preventDefault();
+    await createRun(true);
+  }
+
+  async function handleExecuteExisting(runId: string) {
+    if (!projectId) return;
+    setExecutingRunId(runId);
+    setRunError(null);
+    try {
+      const execRes = await api.runs.execute(runId);
+      setLaunchedWorkflowId(execRes.workflowRunId);
+      const runsRes = await api.runs.listByProject(projectId, { page: 0, size: 20 });
+      setRuns(runsRes.items);
+    } catch (err: unknown) {
+      setRunError(err instanceof ApiError ? err.message : 'Failed to execute research run');
+    } finally {
+      setExecutingRunId(null);
     }
   }
 
@@ -154,14 +180,11 @@ export function ProjectDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
-          <h2 className="text-base font-semibold text-slate-900">Plan Research Run</h2>
-          <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Phase 1 creates planned run records only. Automated workflow execution is implemented
-              in Phase 2.
-            </span>
-          </div>
+          <h2 className="text-base font-semibold text-slate-900">Launch Research Run</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Runs discovery, web acquisition, document processing, entity resolution, claim extraction,
+            and qualification scoring.
+          </p>
 
           <form onSubmit={handleCreateRun} className="mt-4 space-y-4">
             {runError && (
@@ -207,38 +230,90 @@ export function ProjectDetailPage() {
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={runSubmitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              <PlayCircle className="h-4 w-4" />
-              {runSubmitting ? 'Creating...' : 'Create Planned Run'}
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="submit"
+                disabled={runSubmitting}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                <PlayCircle className="h-4 w-4" />
+                {runSubmitting ? 'Launching...' : 'Create & Run'}
+              </button>
+              <button
+                type="button"
+                disabled={runSubmitting}
+                onClick={() => void createRun(false)}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Save as Planned
+              </button>
+            </div>
           </form>
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-3">
-          <h2 className="text-base font-semibold text-slate-900">
-            Research Runs ({runs.length})
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              Research Runs ({runs.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Refresh
+            </button>
+          </div>
+          {launchedWorkflowId && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <span>Pipeline started and running in the background.</span>
+              <Link
+                to={`/workflows/${launchedWorkflowId}`}
+                className="font-semibold underline hover:text-emerald-700"
+              >
+                View Workflow →
+              </Link>
+            </div>
+          )}
           {runs.length === 0 ? (
             <div className="mt-4 rounded-lg border border-dashed border-slate-200 p-8 text-center">
-              <p className="text-sm text-slate-600">No runs planned for this project yet.</p>
+              <p className="text-sm text-slate-600">No runs created for this project yet.</p>
             </div>
           ) : (
             <ul className="mt-4 divide-y divide-slate-100">
               {runs.map((run) => (
                 <li key={run.id} className="py-3.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-sm font-medium text-slate-900">{run.objective}</p>
                       <p className="text-xs text-slate-500">
                         Outcome: <span className="font-medium">{run.outcomeProfile}</span> · Created{' '}
                         {new Date(run.createdAt).toLocaleString()}
                       </p>
                     </div>
-                    <RunStatusBadge status={run.status} />
+                    <div className="flex items-center gap-2">
+                      <RunStatusBadge status={run.status} />
+                      {(run.status === 'PLANNED' || run.status === 'FAILED') && (
+                        <button
+                          type="button"
+                          disabled={executingRunId === run.id}
+                          onClick={() => void handleExecuteExisting(run.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          <Play className="h-3 w-3" />
+                          {executingRunId === run.id ? 'Starting...' : 'Run Now'}
+                        </button>
+                      )}
+                      {run.status === 'COMPLETED' && (
+                        <Link
+                          to="/results"
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                        >
+                          View Results
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}

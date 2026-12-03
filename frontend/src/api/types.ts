@@ -1,5 +1,5 @@
 export type ProjectStatus = 'ACTIVE' | 'ARCHIVED';
-export type ResearchRunStatus = 'PLANNED';
+export type ResearchRunStatus = 'PLANNED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 
 export interface User {
   id: string;
@@ -26,6 +26,11 @@ export interface ResearchRun {
   status: ResearchRunStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ExecuteRunResponse {
+  run: ResearchRun;
+  workflowRunId: string;
 }
 
 export interface OutcomeProfile {

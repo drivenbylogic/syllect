@@ -16,12 +16,32 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
 }
 
 export function RunStatusBadge({ status }: { status: ResearchRunStatus }) {
+  const config: Record<ResearchRunStatus, { label: string; styles: string }> = {
+    PLANNED: {
+      label: 'Planned',
+      styles: 'bg-amber-50 text-amber-800 ring-amber-600/20',
+    },
+    RUNNING: {
+      label: 'Running',
+      styles: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+    },
+    COMPLETED: {
+      label: 'Completed',
+      styles: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+    },
+    FAILED: {
+      label: 'Failed',
+      styles: 'bg-red-50 text-red-700 ring-red-600/20',
+    },
+  };
+
+  const { label, styles } = config[status] ?? config.PLANNED;
+
   return (
     <span
-      title="Execution engine is scheduled for Phase 2"
-      className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20"
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${styles}`}
     >
-      {status === 'PLANNED' ? 'Planned (Not Executed)' : status}
+      {label}
     </span>
   );
 }

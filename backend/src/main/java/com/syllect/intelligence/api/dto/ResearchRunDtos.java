@@ -40,6 +40,11 @@ public final class ResearchRunDtos {
         }
     }
 
+    public record ExecuteRunResponse(
+            ResearchRunResponse run,
+            UUID workflowRunId) {
+    }
+
     public record OutcomeProfileResponse(
             String id,
             String displayName,

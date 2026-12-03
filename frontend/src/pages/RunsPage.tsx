@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { Play, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { ResearchRun } from '../api/types';
 import { RunStatusBadge } from '../components/StatusBadge';
@@ -12,6 +12,8 @@ export function RunsPage() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [executingId, setExecutingId] = useState<string | null>(null);
+  const [launchedWorkflow, setLaunchedWorkflow] = useState<{ runId: string; workflowId: string } | null>(null);
 
   const loadRuns = useCallback(async () => {
     setLoading(true);
@@ -32,25 +34,56 @@ export function RunsPage() {
     void loadRuns();
   }, [loadRuns]);
 
+  async function handleExecute(runId: string) {
+    setExecutingId(runId);
+    setError(null);
+    try {
+      const res = await api.runs.execute(runId);
+      setLaunchedWorkflow({ runId, workflowId: res.workflowRunId });
+      await loadRuns();
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : 'Failed to execute research run');
+    } finally {
+      setExecutingId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Research Runs</h1>
           <p className="mt-1 text-sm text-slate-600">
-            All planned research sessions across your projects.
+            Execute and monitor research sessions across your projects.
           </p>
         </div>
-        <span className="text-xs text-slate-500">{totalElements} total</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-slate-500">{totalElements} total</span>
+          <button
+            type="button"
+            onClick={() => void loadRuns()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>
-          Runs created in Phase 1 are stored as <strong className="font-semibold">PLANNED</strong>{' '}
-          records. Workflow execution, discovery, and extraction will be enabled in Phase 2+.
-        </span>
-      </div>
+      {launchedWorkflow && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+          <span>
+            Research pipeline started. Discovery, fetch, document processing, entity resolution,
+            and qualification are running in the background.
+          </span>
+          <Link
+            to={`/workflows/${launchedWorkflow.workflowId}`}
+            className="font-semibold underline hover:text-emerald-700"
+          >
+            View Workflow Progress →
+          </Link>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -66,7 +99,7 @@ export function RunsPage() {
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <p className="text-sm font-medium text-slate-900">No research runs yet</p>
           <p className="mt-1 text-sm text-slate-500">
-            Open any project to plan your first research run.
+            Open any project to launch your first research run.
           </p>
           <Link
             to="/projects"
@@ -89,8 +122,27 @@ export function RunsPage() {
                   Created {new Date(run.createdAt).toLocaleString()}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <RunStatusBadge status={run.status} />
+                {(run.status === 'PLANNED' || run.status === 'FAILED') && (
+                  <button
+                    type="button"
+                    disabled={executingId === run.id}
+                    onClick={() => void handleExecute(run.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    {executingId === run.id ? 'Starting...' : 'Run Now'}
+                  </button>
+                )}
+                {run.status === 'COMPLETED' && (
+                  <Link
+                    to="/results"
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                  >
+                    View Results
+                  </Link>
+                )}
                 <Link
                   to={`/projects/${run.projectId}`}
                   className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"

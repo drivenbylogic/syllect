@@ -98,6 +98,10 @@ public class ResearchRunEntity {
         return status;
     }
 
+    public void setStatus(ResearchRunStatus status) {
+        this.status = status;
+    }
+
     public String getOutcomeInputsJson() {
         return outcomeInputsJson;
     }
