@@ -3,6 +3,7 @@ package com.syllect.intelligence.application;
 import com.syllect.intelligence.infrastructure.persistence.ProjectEntity;
 import com.syllect.intelligence.infrastructure.persistence.ResearchRunEntity;
 import com.syllect.intelligence.infrastructure.persistence.ResearchRunRepository;
+import com.syllect.intelligence.platform.ai.service.PromptEnrichmentService;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,10 +18,15 @@ public class ResearchRunService {
 
     private final ResearchRunRepository researchRunRepository;
     private final ProjectService projectService;
+    private final PromptEnrichmentService promptEnrichmentService;
 
-    public ResearchRunService(ResearchRunRepository researchRunRepository, ProjectService projectService) {
+    public ResearchRunService(
+            ResearchRunRepository researchRunRepository,
+            ProjectService projectService,
+            PromptEnrichmentService promptEnrichmentService) {
         this.researchRunRepository = researchRunRepository;
         this.projectService = projectService;
+        this.promptEnrichmentService = promptEnrichmentService;
     }
 
     @Transactional
@@ -31,7 +37,8 @@ public class ResearchRunService {
 
         String effectiveObjective = (objective == null || objective.isBlank())
                 ? project.getObjective()
-                : objective.trim();
+                : promptEnrichmentService.enrichObjective(ownerId, null, objective, profile.getId())
+                        .enrichedObjective();
 
         ResearchRunEntity entity = new ResearchRunEntity(
                 UUID.randomUUID(),

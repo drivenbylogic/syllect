@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AiPlannerService {
 
+    private final PromptEnrichmentService promptEnrichmentService;
     private final ObjectiveInterpreterService interpreterService;
     private final StructuredAiClient aiClient;
     private final PromptRegistry promptRegistry;
@@ -39,6 +40,7 @@ public class AiPlannerService {
     private final ObjectMapper objectMapper;
 
     public AiPlannerService(
+            PromptEnrichmentService promptEnrichmentService,
             ObjectiveInterpreterService interpreterService,
             StructuredAiClient aiClient,
             PromptRegistry promptRegistry,
@@ -48,6 +50,7 @@ public class AiPlannerService {
             AiPlanRepository planRepository,
             AiEvaluatorService evaluatorService,
             ObjectMapper objectMapper) {
+        this.promptEnrichmentService = promptEnrichmentService;
         this.interpreterService = interpreterService;
         this.aiClient = aiClient;
         this.promptRegistry = promptRegistry;
@@ -66,8 +69,12 @@ public class AiPlannerService {
             String objective,
             String outcomeProfile,
             boolean executeImmediately) {
+        String enrichedObjective = promptEnrichmentService
+                .enrichObjective(ownerId, researchRunId, objective, outcomeProfile)
+                .enrichedObjective();
+
         StructuredResult<InterpretedObjective> interpreted =
-                interpreterService.interpret(ownerId, researchRunId, objective, outcomeProfile);
+                interpreterService.interpret(ownerId, researchRunId, enrichedObjective, outcomeProfile);
 
         PromptTemplate prompt = promptRegistry.get("workflow-planner");
         String capabilityCatalog = capabilityRegistry.listDescriptors().stream()
@@ -122,7 +129,7 @@ public class AiPlannerService {
                 ownerId,
                 researchRunId,
                 null,
-                objective,
+                enrichedObjective,
                 outcomeProfile,
                 toJson(interpreted.value()),
                 toJson(spec),

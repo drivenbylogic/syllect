@@ -2,6 +2,7 @@ package com.syllect.intelligence.application;
 
 import com.syllect.intelligence.infrastructure.persistence.ProjectEntity;
 import com.syllect.intelligence.infrastructure.persistence.ProjectRepository;
+import com.syllect.intelligence.platform.ai.service.PromptEnrichmentService;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,19 +16,27 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final PromptEnrichmentService promptEnrichmentService;
 
-    public ProjectService(ProjectRepository projectRepository) {
+    public ProjectService(
+            ProjectRepository projectRepository,
+            PromptEnrichmentService promptEnrichmentService) {
         this.projectRepository = projectRepository;
+        this.promptEnrichmentService = promptEnrichmentService;
     }
 
     @Transactional
     public ProjectEntity create(UUID ownerId, String name, String description, String objective) {
+        String enrichedObjective = promptEnrichmentService
+                .enrichObjective(ownerId, null, objective, "commercial-prospecting")
+                .enrichedObjective();
+
         ProjectEntity entity = new ProjectEntity(
                 UUID.randomUUID(),
                 ownerId,
                 name.trim(),
                 description != null ? description.trim() : null,
-                objective.trim(),
+                enrichedObjective,
                 ProjectStatus.ACTIVE
         );
         return projectRepository.save(entity);

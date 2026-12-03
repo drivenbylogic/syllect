@@ -91,6 +91,12 @@ class Phase6AiIntelligenceTest {
         AtomicInteger plannerCalls = new AtomicInteger(0);
         when(aiGateway.complete(any())).thenAnswer(inv -> {
             AiCompletionRequest req = inv.getArgument(0);
+            if ("prompt_enricher".equals(req.taskKey())) {
+                return new AiCompletionResponse("mock-openai", "gpt-4o-mini",
+                        "{\"enrichedObjective\":\"Find corporate CSR programs and official CSR contact channels\","
+                                + "\"targetEntityType\":\"ORGANIZATION\",\"geography\":\"global\",\"missingInfoAssumptions\":[]}",
+                        40, 30, 20L, 0.0001);
+            }
             if ("objective_interpreter".equals(req.taskKey())) {
                 return new AiCompletionResponse("mock-openai", "gpt-4o-mini",
                         "{\"goalSummary\":\"Find CSR programs\",\"targetEntityType\":\"ORGANIZATION\","
@@ -144,7 +150,7 @@ class Phase6AiIntelligenceTest {
         mockMvc.perform(get("/api/ai/usage").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCalls").isNumber())
-                .andExpect(jsonPath("$.totalInputTokens").value(270));
+                .andExpect(jsonPath("$.totalInputTokens").value(350));
 
         mockMvc.perform(get("/api/ai/evaluations").session(session))
                 .andExpect(status().isOk())
