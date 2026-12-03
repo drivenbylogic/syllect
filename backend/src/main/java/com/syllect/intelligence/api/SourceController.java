@@ -6,9 +6,12 @@ import com.syllect.intelligence.api.security.SyllectUserPrincipal;
 import com.syllect.intelligence.application.ResourceNotFoundException;
 import com.syllect.intelligence.infrastructure.persistence.SourceEntity;
 import com.syllect.intelligence.infrastructure.persistence.SourceRepository;
+import com.syllect.intelligence.platform.capability.builtin.ResearchPipelineCapability;
+import com.syllect.intelligence.platform.capability.builtin.ResearchPipelineCapability.SourceProcessingSummary;
 import com.syllect.intelligence.platform.source.SourceStatus;
 import com.syllect.intelligence.platform.workflow.WorkflowService;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,10 +33,15 @@ public class SourceController {
 
     private final SourceRepository sourceRepository;
     private final WorkflowService workflowService;
+    private final ResearchPipelineCapability pipelineCapability;
 
-    public SourceController(SourceRepository sourceRepository, WorkflowService workflowService) {
+    public SourceController(
+            SourceRepository sourceRepository,
+            WorkflowService workflowService,
+            ResearchPipelineCapability pipelineCapability) {
         this.sourceRepository = sourceRepository;
         this.workflowService = workflowService;
+        this.pipelineCapability = pipelineCapability;
     }
 
     @GetMapping("/sources")
@@ -59,6 +68,31 @@ public class SourceController {
         SourceEntity entity = sourceRepository.findByIdAndOwnerId(sourceId, principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Source not found"));
         return SourceResponse.from(entity);
+    }
+
+    @PostMapping("/sources/{sourceId}/process")
+    public Map<String, Object> processSource(
+            @AuthenticationPrincipal SyllectUserPrincipal principal,
+            @PathVariable UUID sourceId) {
+        SourceEntity entity = sourceRepository.findByIdAndOwnerId(sourceId, principal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Source not found"));
+        SourceProcessingSummary summary = pipelineCapability.processSourceEndToEnd(
+                principal.getId(),
+                entity.getWorkflowRunId(),
+                entity.getResearchRunId(),
+                "commercial-prospecting",
+                entity
+        );
+        if (summary == null) {
+            return Map.of("status", "FAILED", "sourceId", entity.getId().toString());
+        }
+        return Map.of(
+                "status", "PROCESSED",
+                "sourceId", entity.getId().toString(),
+                "documentId", summary.documentId().toString(),
+                "entityId", summary.entityId().toString(),
+                "resultId", summary.resultId().toString()
+        );
     }
 
     @GetMapping("/workflows/{workflowRunId}/sources")

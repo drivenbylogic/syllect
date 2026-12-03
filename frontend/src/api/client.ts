@@ -222,6 +222,16 @@ export const api = {
       const qs = search.toString();
       return request<PageResponse<SourceRecord>>(`/api/sources${qs ? `?${qs}` : ''}`);
     },
+    process: (sourceId: string) =>
+      request<{
+        status: string;
+        sourceId: string;
+        documentId?: string;
+        entityId?: string;
+        resultId?: string;
+      }>(`/api/sources/${sourceId}/process`, {
+        method: 'POST',
+      }),
   },
 
   documents: {

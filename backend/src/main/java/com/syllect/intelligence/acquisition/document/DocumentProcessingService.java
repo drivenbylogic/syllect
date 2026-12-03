@@ -13,7 +13,9 @@ import com.syllect.intelligence.infrastructure.persistence.DocumentSectionReposi
 import com.syllect.intelligence.infrastructure.persistence.SourceEntity;
 import com.syllect.intelligence.infrastructure.persistence.SourceRepository;
 import com.syllect.intelligence.infrastructure.storage.ArtifactStorage;
+import com.syllect.intelligence.platform.source.AcquisitionMethod;
 import com.syllect.intelligence.platform.source.DocumentStatus;
+import com.syllect.intelligence.platform.source.SourceStatus;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.HexFormat;
@@ -58,7 +60,12 @@ public class DocumentProcessingService {
         SourceEntity source = sourceRepository.findByIdAndOwnerId(sourceId, ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Source not found"));
         HttpFetchResult fetchResult = httpAcquisitionClient.fetch(workflowRunId, source.getUrl());
-        return processBytes(
+        source.setHttpStatus(fetchResult.statusCode());
+        source.setContentType(fetchResult.contentType());
+        source.setAcquisitionMethod(AcquisitionMethod.HTTP);
+        source.setRetrievedAt(Instant.now());
+
+        DocumentEntity doc = processBytes(
                 ownerId,
                 workflowRunId,
                 source,
@@ -66,6 +73,15 @@ public class DocumentProcessingService {
                 fetchResult.contentType(),
                 fetchResult.finalUrl()
         );
+        if (doc.getStatus() == DocumentStatus.PROCESSED) {
+            source.setStatus(SourceStatus.ACQUIRED);
+            source.setFailureReason(null);
+        } else {
+            source.setStatus(SourceStatus.FAILED);
+            source.setFailureReason(doc.getFailureReason());
+        }
+        sourceRepository.save(source);
+        return doc;
     }
 
     @Transactional

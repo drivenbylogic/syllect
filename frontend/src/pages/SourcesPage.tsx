@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Globe } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ExternalLink, Globe, Play } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type { SourceRecord, SourceStatus } from '../api/types';
 
@@ -25,7 +26,30 @@ export function SourcesPage() {
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [processMessage, setProcessMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function handleProcessSource(sourceId: string) {
+    setProcessingId(sourceId);
+    setError(null);
+    setProcessMessage(null);
+    try {
+      const res = await api.sources.process(sourceId);
+      if (res.status === 'PROCESSED') {
+        setProcessMessage(
+          'Source processed into Document, Entity, Claims, and Qualification Result.',
+        );
+      } else {
+        setError('Source could not be extracted into a processed document.');
+      }
+      await loadSources();
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : 'Failed to process source');
+    } finally {
+      setProcessingId(null);
+    }
+  }
 
   const loadSources = useCallback(async () => {
     setLoading(true);
@@ -82,6 +106,17 @@ export function SourcesPage() {
         ))}
       </div>
 
+      {processMessage && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+          <span>{processMessage}</span>
+          <div className="flex items-center gap-3 font-semibold underline">
+            <Link to="/documents">Documents</Link>
+            <Link to="/entities">Entities</Link>
+            <Link to="/results">Results</Link>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
@@ -128,6 +163,17 @@ export function SourcesPage() {
                     {src.acquisitionMethod}
                   </span>
                   <SourceStatusBadge status={src.status} />
+                  {(src.status === 'DISCOVERED' || src.status === 'FAILED') && (
+                    <button
+                      type="button"
+                      disabled={processingId === src.id}
+                      onClick={() => void handleProcessSource(src.id)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      <Play className="h-3 w-3" />
+                      {processingId === src.id ? 'Processing...' : 'Process Source'}
+                    </button>
+                  )}
                 </div>
               </div>
 

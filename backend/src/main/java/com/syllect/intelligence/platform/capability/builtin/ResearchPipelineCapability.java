@@ -10,6 +10,7 @@ import com.syllect.intelligence.infrastructure.persistence.QualificationResultEn
 import com.syllect.intelligence.infrastructure.persistence.ResearchRunEntity;
 import com.syllect.intelligence.infrastructure.persistence.ResearchRunRepository;
 import com.syllect.intelligence.infrastructure.persistence.SourceEntity;
+import com.syllect.intelligence.infrastructure.persistence.SourceRepository;
 import com.syllect.intelligence.platform.ai.service.AiExtractionService;
 import com.syllect.intelligence.platform.ai.service.QueryGeneratorService;
 import com.syllect.intelligence.platform.analysis.QualificationResultService;
@@ -22,6 +23,7 @@ import com.syllect.intelligence.platform.capability.CapabilityHandler;
 import com.syllect.intelligence.platform.capability.CapabilityResult;
 import com.syllect.intelligence.platform.entity.EntityService;
 import com.syllect.intelligence.platform.source.DocumentStatus;
+import com.syllect.intelligence.platform.source.SourceStatus;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -66,6 +68,7 @@ public class ResearchPipelineCapability implements CapabilityHandler {
     );
 
     private final ResearchRunRepository researchRunRepository;
+    private final SourceRepository sourceRepository;
     private final QueryGeneratorService queryGeneratorService;
     private final DiscoveryService discoveryService;
     private final DocumentProcessingService documentProcessingService;
@@ -75,6 +78,7 @@ public class ResearchPipelineCapability implements CapabilityHandler {
 
     public ResearchPipelineCapability(
             ResearchRunRepository researchRunRepository,
+            SourceRepository sourceRepository,
             QueryGeneratorService queryGeneratorService,
             DiscoveryService discoveryService,
             DocumentProcessingService documentProcessingService,
@@ -82,6 +86,7 @@ public class ResearchPipelineCapability implements CapabilityHandler {
             AiExtractionService aiExtractionService,
             ObjectProvider<QualificationResultService> qualificationResultServiceProvider) {
         this.researchRunRepository = researchRunRepository;
+        this.sourceRepository = sourceRepository;
         this.queryGeneratorService = queryGeneratorService;
         this.discoveryService = discoveryService;
         this.documentProcessingService = documentProcessingService;
@@ -134,26 +139,19 @@ public class ResearchPipelineCapability implements CapabilityHandler {
             for (int i = 0; i < limit; i++) {
                 SourceEntity source = discovered.get(i);
                 try {
-                    DocumentEntity doc = documentProcessingService.fetchAndProcessSource(
-                            ownerId, workflowRunId, source.getId());
-                    if (doc.getStatus() != DocumentStatus.PROCESSED) {
-                        continue;
+                    SourceProcessingSummary summary = processSourceEndToEnd(
+                            ownerId, workflowRunId, researchRunId, outcomeProfile, source);
+                    if (summary != null) {
+                        docsProcessed++;
+                        entitiesResolved++;
+                        resultsQualified++;
+                        resultIds.add(summary.resultId().toString());
                     }
-                    docsProcessed++;
-
-                    String orgName = deriveOrganizationName(source, doc);
-                    EntityRecord entity = entityService.createEntity(
-                            ownerId, orgName, source.getDomain(), null, List.of(), Map.of(), source.getId());
-                    entitiesResolved++;
-
-                    aiExtractionService.extractClaimsFromDocument(ownerId, doc.getId(), entity.getId());
-
-                    QualificationResultEntity result = qualificationResultServiceProvider.getObject().qualifyEntity(
-                            ownerId, entity.getId(), outcomeProfile, researchRunId, workflowRunId, null, false);
-                    resultsQualified++;
-                    resultIds.add(result.getId().toString());
                 } catch (Exception ex) {
                     log.warn("Pipeline skipped source {} ({}): {}", source.getId(), source.getUrl(), ex.getMessage());
+                    source.setStatus(SourceStatus.FAILED);
+                    source.setFailureReason(ex.getMessage());
+                    sourceRepository.save(source);
                     sourceErrors.add(source.getDomain() + ": " + ex.getMessage());
                 }
             }
@@ -178,6 +176,35 @@ public class ResearchPipelineCapability implements CapabilityHandler {
             }
             throw new CapabilityExecutionException("Research pipeline failed: " + ex.getMessage(), false, ex);
         }
+    }
+
+    public SourceProcessingSummary processSourceEndToEnd(
+            UUID ownerId,
+            UUID workflowRunId,
+            UUID researchRunId,
+            String outcomeProfile,
+            SourceEntity source) {
+        DocumentEntity doc = documentProcessingService.fetchAndProcessSource(
+                ownerId, workflowRunId, source.getId());
+        if (doc.getStatus() != DocumentStatus.PROCESSED) {
+            return null;
+        }
+        String orgName = deriveOrganizationName(source, doc);
+        EntityRecord entity = entityService.createEntity(
+                ownerId, orgName, source.getDomain(), null, List.of(), Map.of(), source.getId());
+        aiExtractionService.extractClaimsFromDocument(ownerId, doc.getId(), entity.getId());
+        QualificationResultEntity result = qualificationResultServiceProvider.getObject().qualifyEntity(
+                ownerId,
+                entity.getId(),
+                outcomeProfile != null && !outcomeProfile.isBlank() ? outcomeProfile : "commercial-prospecting",
+                researchRunId,
+                workflowRunId,
+                null,
+                false);
+        return new SourceProcessingSummary(doc.getId(), entity.getId(), result.getId());
+    }
+
+    public record SourceProcessingSummary(UUID documentId, UUID entityId, UUID resultId) {
     }
 
     private void updateRunStatus(UUID researchRunId, ResearchRunStatus status) {
