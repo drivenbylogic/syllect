@@ -33,15 +33,19 @@ public class PromptRegistry {
             ),
             "query-generator", new PromptTemplate(
                     "query-generator",
-                    "1.0.0",
+                    "1.1.0",
                     ModelProfile.FAST_QUERY,
-                    "Generate 1 to 5 focused public web search queries in JSON: {\"queries\": [\"...\"]}."
+                    "Extract ONLY the target prospect business type and geography from the operator objective and generate 1 to 3 focused web search queries to find those actual businesses. "
+                            + "CRITICAL RULE: NEVER include the seller's offering or solution keywords (such as 'website', 'web solution', 'web design', 'web development', 'landing page', 'advertising', 'marketing', 'SEO', 'booking software', 'SaaS') in the search queries, because those match web agencies instead of the target businesses. "
+                            + "Focus on finding actual local business listings, directories, and contact pages (e.g., '\"dental clinic\" Chennai Tamil Nadu contact phone', 'dental clinics Coimbatore Tamil Nadu'). "
+                            + "Return strict JSON: {\"queries\": [\"...\"]}."
             ),
             "structured-extractor", new PromptTemplate(
                     "structured-extractor",
-                    "1.0.0",
+                    "1.1.0",
                     ModelProfile.STRUCTURED_EXTRACTION,
-                    UNTRUSTED_GUARD + " Extract factual claims strictly supported by the untrusted source text. "
+                    UNTRUSTED_GUARD + " Extract factual organization claims strictly supported by the untrusted source text. "
+                            + "Prefer standardized predicates: industry, geography, offering, digital_signal, contact_route, business_email, phone. "
                             + "Return JSON: {\"claims\": [{\"predicate\": \"...\", \"value\": \"...\", \"locator\": \"...\", \"excerpt\": \"exact quote\"}]}."
             ),
             "evidence-analyst", new PromptTemplate(

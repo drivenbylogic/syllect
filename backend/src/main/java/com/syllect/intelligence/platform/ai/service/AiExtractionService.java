@@ -15,14 +15,18 @@ import com.syllect.intelligence.platform.ai.StructuredAiClient;
 import com.syllect.intelligence.platform.ai.StructuredAiClient.StructuredResult;
 import com.syllect.intelligence.platform.entity.EntityService;
 import com.syllect.intelligence.platform.evidence.ClaimService;
+import com.syllect.intelligence.platform.evidence.DeterministicFactExtractor;
+import com.syllect.intelligence.platform.evidence.DeterministicFactExtractor.FactCandidate;
 import com.syllect.intelligence.platform.evidence.EvidenceStance;
 import com.syllect.intelligence.platform.evidence.ExtractionMethod;
 import com.syllect.intelligence.platform.evidence.ProvenanceType;
 import com.syllect.intelligence.platform.source.DocumentStatus;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,10 +38,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AiExtractionService {
 
+    private static final int MAX_AI_EXTRACTION_CHARS = 4000;
+
     private final DocumentRepository documentRepository;
     private final DocumentSectionRepository sectionRepository;
     private final EntityService entityService;
     private final ClaimService claimService;
+    private final DeterministicFactExtractor deterministicExtractor;
     private final StructuredAiClient aiClient;
     private final PromptRegistry promptRegistry;
     private final AiEvaluatorService evaluatorService;
@@ -47,6 +54,7 @@ public class AiExtractionService {
             DocumentSectionRepository sectionRepository,
             EntityService entityService,
             ClaimService claimService,
+            DeterministicFactExtractor deterministicExtractor,
             StructuredAiClient aiClient,
             PromptRegistry promptRegistry,
             AiEvaluatorService evaluatorService) {
@@ -54,6 +62,7 @@ public class AiExtractionService {
         this.sectionRepository = sectionRepository;
         this.entityService = entityService;
         this.claimService = claimService;
+        this.deterministicExtractor = deterministicExtractor;
         this.aiClient = aiClient;
         this.promptRegistry = promptRegistry;
         this.evaluatorService = evaluatorService;
@@ -69,16 +78,64 @@ public class AiExtractionService {
         entityService.getOwned(entityId, ownerId);
 
         List<DocumentSectionEntity> sections = sectionRepository.findByDocumentIdOrderBySectionIndexAsc(doc.getId());
+        List<ClaimEntity> createdClaims = new ArrayList<>();
+        Set<String> seenClaimKeys = new LinkedHashSet<>();
+
+        List<FactCandidate> deterministicFacts = deterministicExtractor.extract(sections);
+        for (FactCandidate fact : deterministicFacts) {
+            String key = fact.predicate().toLowerCase(Locale.ROOT) + ":" + fact.value().toLowerCase(Locale.ROOT);
+            if (!seenClaimKeys.add(key)) {
+                continue;
+            }
+            EvidenceEntity ev = claimService.createEvidence(
+                    ownerId,
+                    doc.getSourceId(),
+                    doc.getId(),
+                    null,
+                    fact.locator(),
+                    fact.excerpt(),
+                    ExtractionMethod.DETERMINISTIC,
+                    doc.getProcessedAt()
+            );
+            createdClaims.add(claimService.createClaim(
+                    ownerId,
+                    entityId,
+                    fact.predicate(),
+                    fact.value(),
+                    ProvenanceType.SOURCE_BACKED,
+                    doc.getProcessedAt(),
+                    null,
+                    List.of(ev.getId()),
+                    EvidenceStance.SUPPORTING
+            ));
+        }
+
+        boolean hasContact = createdClaims.stream().anyMatch(c ->
+                "phone".equals(c.getPredicate()) || "business_email".equals(c.getPredicate()));
+        boolean hasContext = createdClaims.stream().anyMatch(c ->
+                "industry".equals(c.getPredicate()) || "geography".equals(c.getPredicate()));
+        if (hasContact && hasContext && createdClaims.size() >= 3) {
+            evaluatorService.recordEvaluation(ownerId, doc.getWorkflowRunId(), "GROUNDING",
+                    1.0, true, Map.of("createdClaims", createdClaims.size(), "ungroundedRejected", 0, "deterministicOnly", true));
+            return new ExtractionOutcome(createdClaims, 0, true);
+        }
+
         StringBuilder rawContent = new StringBuilder();
         for (DocumentSectionEntity sec : sections) {
+            if (rawContent.length() >= MAX_AI_EXTRACTION_CHARS) {
+                break;
+            }
             rawContent.append("[").append(sec.getLocator()).append("] ")
                     .append(sec.getNormalizedText()).append("\n\n");
         }
-        String combinedLower = rawContent.toString().toLowerCase(Locale.ROOT);
+        String boundedContent = rawContent.length() > MAX_AI_EXTRACTION_CHARS
+                ? rawContent.substring(0, MAX_AI_EXTRACTION_CHARS)
+                : rawContent.toString();
+        String combinedLower = boundedContent.toLowerCase(Locale.ROOT);
 
         PromptTemplate prompt = promptRegistry.get("structured-extractor");
         String userMessage = "Extract key organization facts from this document:\n"
-                + promptRegistry.wrapUntrustedData(rawContent.toString());
+                + promptRegistry.wrapUntrustedData(boundedContent);
 
         StructuredResult<ExtractedClaimsPayload> aiRes = aiClient.execute(
                 ownerId,
@@ -92,7 +149,6 @@ public class AiExtractionService {
                 () -> new ExtractedClaimsPayload(List.of())
         );
 
-        List<ClaimEntity> createdClaims = new ArrayList<>();
         int ungroundedRejected = 0;
 
         if (aiRes.value().claims() != null) {
@@ -100,6 +156,11 @@ public class AiExtractionService {
                 if (item.predicate() == null || item.predicate().isBlank()
                         || item.value() == null || item.value().isBlank()
                         || item.excerpt() == null || item.excerpt().isBlank()) {
+                    continue;
+                }
+                String key = item.predicate().trim().toLowerCase(Locale.ROOT)
+                        + ":" + item.value().trim().toLowerCase(Locale.ROOT);
+                if (!seenClaimKeys.add(key)) {
                     continue;
                 }
                 // Grounding check: excerpt must appear in the actual document text

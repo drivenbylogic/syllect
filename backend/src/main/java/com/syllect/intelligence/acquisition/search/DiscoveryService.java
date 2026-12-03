@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class DiscoveryService {
+
+    private static final List<String> AGENCY_VENDOR_NOISE_TERMS = List.of(
+            "web design", "website design", "website development", "web development",
+            "website builder", "website templates", "build a website", "create a website",
+            "digital marketing agency", "seo agency", "marketing agency", "advertising agency",
+            "wordpress theme", "wix.com", "squarespace", "webflow", "shopify", "behance.net",
+            "dribbble.com", "themeforest", "fiverr.com", "upwork.com", "clutch.co"
+    );
 
     private final SearchProvider searchProvider;
     private final UrlPolicyValidator urlPolicyValidator;
@@ -70,6 +79,11 @@ public class DiscoveryService {
                 continue;
             }
 
+            if (isVendorOrAgencyNoise(query, item, normalizedUrl)) {
+                policyRejected++;
+                continue;
+            }
+
             SourceEntity entity = new SourceEntity(
                     UUID.randomUUID(),
                     ownerId,
@@ -100,6 +114,23 @@ public class DiscoveryService {
                 policyRejected,
                 registered
         );
+    }
+
+    private boolean isVendorOrAgencyNoise(String query, SearchResult item, String normalizedUrl) {
+        String q = query != null ? query.toLowerCase(Locale.ROOT) : "";
+        if (q.contains("web design") || q.contains("web development") || q.contains("marketing agency")
+                || q.contains("software vendor") || q.contains("saas")) {
+            return false;
+        }
+        String combined = (normalizedUrl + " "
+                + (item.title() != null ? item.title() : "") + " "
+                + (item.snippet() != null ? item.snippet() : "")).toLowerCase(Locale.ROOT);
+        for (String term : AGENCY_VENDOR_NOISE_TERMS) {
+            if (combined.contains(term)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String toJson(Object value) {
