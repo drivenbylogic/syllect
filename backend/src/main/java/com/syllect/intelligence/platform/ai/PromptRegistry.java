@@ -44,6 +44,20 @@ public class PromptRegistry {
                             + "STRICT SCHEMA RULES: For each node's params object, include ONLY parameter names explicitly listed in that capability's inputs schema (parameters marked * are required; ? are optional). "
                             + "Never invent extra parameter keys. Do not include capabilities whose required inputs (such as a known url or canonicalName) are not yet known at planning time; for open-ended discovery goals, use acquisition.search and core.merge. Never include executable code."
             ),
+            "adapter-router", new PromptTemplate(
+                    "adapter-router",
+                    "1.0.0",
+                    ModelProfile.FAST_QUERY,
+                    "Given the operator objective and outcome profile, choose the best discovery adapters from: "
+                            + "GOOGLE_PLACES, SOCIAL_XRAY, YOUTUBE, REDDIT, META_GRAPH, WEB_SEARCH. "
+                            + "RULES: "
+                            + "(1) If the objective looks for local businesses that LACK or NEED a website (e.g., 'no website', 'in need for a website', 'looking for web solution'), "
+                            + "choose [\"GOOGLE_PLACES\", \"SOCIAL_XRAY\"] (and optionally \"YOUTUBE\" or \"META_GRAPH\") and set requireNoWebsite=true; DO NOT include WEB_SEARCH because website scraping misses businesses without websites. "
+                            + "(2) If the objective targets businesses that already have websites (e.g., SaaS pricing, CSR pages), choose [\"WEB_SEARCH\"] and set requireNoWebsite=false. "
+                            + "(3) If the objective looks for community discussions or buyer-intent posts, include \"REDDIT\". "
+                            + "(4) Generate 1 to 2 clean searchQueries containing ONLY the target business type and geography (never seller keywords like 'website', 'web design', 'advertising'). "
+                            + "Return strict JSON: {\"adapters\": [\"...\"], \"requireNoWebsite\": boolean, \"searchQueries\": [\"...\"], \"rationale\": \"...\"}."
+            ),
             "query-generator", new PromptTemplate(
                     "query-generator",
                     "1.1.0",
