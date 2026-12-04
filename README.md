@@ -29,9 +29,10 @@ Copy `.env.example` to `.env` at the repository root before running locally or i
 | `POSTGRES_PORT` | No | `5432` | PostgreSQL port |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | No | `15` / `2` | HikariCP connection pool bounds |
 | `SPRING_PROFILES_ACTIVE` | No | `local` (dev) / `prod` (Docker) | Active Spring profile (`local`, `prod`, `test`) |
-| `SERVER_PORT` | No | `8080` | Backend HTTP port |
-| `CORS_ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated allowed CORS origins |
-| `VITE_API_BASE_URL` | No | `http://localhost:8080` | Vite dev proxy target for `/api` |
+| `SERVER_PORT` | No | `8085` | Backend HTTP port |
+| `CORS_ALLOWED_ORIGINS` | No | `http://localhost:5175` | Comma-separated allowed CORS origins |
+| `FRONTEND_PORT` | No | `5175` | Vite dev server port |
+| `VITE_API_BASE_URL` | No | `http://localhost:8085` | Vite dev proxy target for `/api` |
 | `SERPER_API_KEY` | Optional | *(empty)* | Google Serper API key for live web search discovery |
 | `OPENAI_API_KEY` | Optional | *(empty)* | OpenAI API key for LLM calls (uses deterministic fallback if unset) |
 | `AI_ENABLED` | No | `true` | Operator kill switch for AI calls (`syllect.governance.ai-enabled`) |
@@ -65,8 +66,8 @@ cd backend
 mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 Verify backend health:
-- `http://localhost:8080/api/health`
-- `http://localhost:8080/actuator/health`
+- `http://localhost:8085/api/health`
+- `http://localhost:8085/actuator/health`
 
 ### 4. Start the Frontend (Terminal 2)
 ```bash
@@ -74,7 +75,7 @@ cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`, register an account, and sign in.
+Open `http://localhost:5175`, register an account, and sign in.
 
 ## Terminal Commands: Production Stack (Docker Compose + Caddy)
 ```bash
